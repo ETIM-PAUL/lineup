@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "case_id": "lineup-002",
+  "title": "The Last Toast",
+  "theme": "poisoning",
+  "difficulty": "easy",
+  "setting": "Ravenscroft Manor, Lord Aldous's 70th birthday dinner, 9:15 p.m.",
+  "crime": {
+    "summary": "Lord Aldous Ravenscroft collapsed within a minute of the birthday toast. His champagne flute held a lethal dose of a fast-acting heart poison.",
+    "time": "9:15 p.m.",
+    "location": "Dining room"
+  },
+  "suspects": [
+    {
+      "id": 0, "name": "Lady Beatrice", "role": "Wife of the victim",
+      "portrait_prompt": "Noir portrait, elegant woman in her sixties, black evening gown, pearl necklace, composed expression",
+      "portrait": null,
+      "opening_statement": "Forty years married. I would have left him long before I ever hurt him.",
+      "attributes": { "in_room_at_toast": true, "never_near_sideboard": false, "has_medical_knowledge": true, "witnessed_whole_evening": true, "owed_money_to_victim": false, "prescribed_victim_heart_medication": false }
+    },
+    {
+      "id": 1, "name": "Edmund Ravenscroft", "role": "Nephew and heir",
+      "portrait_prompt": "Noir portrait, man in his thirties, loosened bow tie, restless eyes, rumpled dinner jacket",
+      "portrait": null,
+      "opening_statement": "Everyone thinks I wanted the estate. I wanted an uncle.",
+      "attributes": { "in_room_at_toast": true, "never_near_sideboard": true, "has_medical_knowledge": false, "witnessed_whole_evening": false, "owed_money_to_victim": true, "prescribed_victim_heart_medication": false }
+    },
+    {
+      "id": 2, "name": "Mrs. Hargrove", "role": "Cook and housekeeper",
+      "portrait_prompt": "Noir portrait, stout woman in her sixties, white apron, flour on her sleeves, wary eyes",
+      "portrait": null,
+      "opening_statement": "Thirty years I've fed this family. I poured nothing but what I was told to pour.",
+      "attributes": { "in_room_at_toast": false, "never_near_sideboard": true, "has_medical_knowledge": true, "witnessed_whole_evening": false, "owed_money_to_victim": false, "prescribed_victim_heart_medication": false }
+    },
+    {
+      "id": 3, "name": "Dr. Tobias Wren", "role": "Family physician",
+      "portrait_prompt": "Noir portrait, man in his fifties, round spectacles, grey suit, doctor's bag, calm smile",
+      "portrait": null,
+      "opening_statement": "I have been his doctor for twelve years. This is a terrible loss.",
+      "attributes": { "in_room_at_toast": true, "never_near_sideboard": false, "has_medical_knowledge": true, "witnessed_whole_evening": false, "owed_money_to_victim": true, "prescribed_victim_heart_medication": true }
+    }
+  ],
+  "clues": [
+    { "index": 0, "kind": "context", "text": "Lord Aldous drank from his flute at the 9:15 p.m. toast and collapsed within a minute. The champagne was poured at the sideboard at 9:10 p.m.", "rule": null },
+    { "index": 1, "kind": "context", "text": "Only his flute was tainted. The bottle and every other glass tested clean.", "rule": null },
+    { "index": 2, "kind": "timeline", "text": "At 9:10 p.m. Beatrice, Edmund and Dr. Wren were in the dining room. Mrs. Hargrove was in the kitchen with the scullery maid.", "rule": { "attr": "in_room_at_toast", "equals": true } },
+    { "index": 3, "kind": "testimony", "text": "Four guests agree Edmund stayed by the fireplace at the far end of the room all through the pre-dinner drinks.", "rule": { "attr": "never_near_sideboard", "equals": false } },
+    { "index": 4, "kind": "physical", "text": "The poison needed a measured dose. Beatrice trained as a nurse, Mrs. Hargrove brews herbal tonics, and Dr. Wren is a physician.", "rule": { "attr": "has_medical_knowledge", "equals": true } },
+    { "index": 5, "kind": "testimony", "text": "A footman stood beside Lady Beatrice from 9:00 until the toast and swears she never touched a glass.", "rule": { "attr": "witnessed_whole_evening", "equals": false } },
+    { "index": 6, "kind": "motive", "text": "Lord Aldous's ledger shows loans of £40,000 to Edmund and £25,000 to Dr. Wren, both unpaid.", "rule": { "attr": "owed_money_to_victim", "equals": true } },
+    { "index": 7, "kind": "record", "text": "The poison is a concentrated form of the heart medication prescribed to Lord Aldous by one person only: Dr. Wren.", "rule": { "attr": "prescribed_victim_heart_medication", "equals": true } }
+  ],
+  "culprit": 3,
+  "solution": {
+    "explanation": "Mrs. Hargrove was in the kitchen, Edmund never went near the sideboard and Beatrice was watched all evening. Dr. Wren was at the sideboard, has medical knowledge, owed the victim money and prescribed the medication that became the poison.",
+    "clue_notes": [
+      "Scene setter. Fits everyone.",
+      "Only the flute was poisoned. Fits everyone.",
+      "Mrs. Hargrove was in the kitchen, so she is cleared.",
+      "Edmund never went near the sideboard, so he is cleared. Leaves Beatrice and Dr. Wren.",
+      "Medical knowledge fits Beatrice, Mrs. Hargrove and Dr. Wren. Leaves Beatrice and Dr. Wren.",
+      "Beatrice was watched all evening, so she is cleared. Only Dr. Wren remains.",
+      "Debts fit Edmund and Dr. Wren. Dr. Wren still stands.",
+      "Only Dr. Wren prescribed the medication. Confirms him."
+    ]
+  },
+  "meta": { "author": "hand-written", "status": "draft", "reviewed_by": null }
+}

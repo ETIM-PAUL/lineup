@@ -1,0 +1,9 @@
+{
+  "name": "@lineup/case-generator",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "validate": "python3 -I validate_case.py cases/*.json"
+  }
+}

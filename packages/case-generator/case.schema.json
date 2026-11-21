@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "lineup/case/v1",
+  "title": "Lineup case v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "case_id", "title", "theme", "difficulty", "setting", "crime", "suspects", "clues", "culprit", "solution", "meta"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "case_id": { "type": "string", "pattern": "^lineup-[0-9]{3,6}$" },
+    "title": { "type": "string", "minLength": 3, "maxLength": 60 },
+    "theme": { "enum": ["heist", "poisoning", "missing_painting", "locked_room", "sabotage", "forgery"] },
+    "difficulty": { "enum": ["easy", "medium", "hard"] },
+    "setting": { "type": "string", "minLength": 10, "maxLength": 120 },
+    "crime": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["summary", "time", "location"],
+      "properties": {
+        "summary": { "type": "string", "minLength": 20, "maxLength": 400 },
+        "time": { "type": "string", "maxLength": 40 },
+        "location": { "type": "string", "maxLength": 60 }
+      }
+    },
+    "suspects": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "role", "portrait_prompt", "portrait", "opening_statement", "attributes"],
+        "properties": {
+          "id": { "type": "integer", "minimum": 0, "maximum": 3 },
+          "name": { "type": "string", "minLength": 2, "maxLength": 30 },
+          "role": { "type": "string", "minLength": 2, "maxLength": 40 },
+          "portrait_prompt": { "type": "string", "maxLength": 300 },
+          "portrait": { "type": ["string", "null"] },
+          "opening_statement": { "type": "string", "minLength": 10, "maxLength": 280 },
+          "attributes": {
+            "description": "SECRET until reveal. Hidden facts about the suspect. Boolean only. Every suspect has the same keys.",
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": { "type": "boolean" }
+          }
+        }
+      }
+    },
+    "clues": {
+      "type": "array",
+      "minItems": 8,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["index", "kind", "text", "rule"],
+        "properties": {
+          "index": { "type": "integer", "minimum": 0, "maximum": 7 },
+          "kind": { "enum": ["testimony", "physical", "record", "motive", "timeline", "context"] },
+          "text": { "description": "Plain text, at most 200 UTF-8 bytes after NFC normalisation (fits one transaction).", "type": "string", "minLength": 10, "maxLength": 200 },
+          "rule": {
+            "description": "SECRET until reveal. null = context clue (consistent with every suspect). Otherwise the clue keeps only suspects whose attribute equals the value.",
+            "oneOf": [
+              { "type": "null" },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["attr", "equals"],
+                "properties": { "attr": { "type": "string" }, "equals": { "type": "boolean" } }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "culprit": { "description": "SECRET until reveal. Suspect id.", "type": "integer", "minimum": 0, "maximum": 3 },
+    "solution": {
+      "description": "SECRET until reveal. Published at reveal so players can see why the answer is right.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["explanation", "clue_notes"],
+      "properties": {
+        "explanation": { "type": "string", "minLength": 20, "maxLength": 600 },
+        "clue_notes": { "type": "array", "minItems": 8, "maxItems": 8, "items": { "type": "string", "maxLength": 200 } }
+      }
+    },
+    "meta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["author", "status", "reviewed_by"],
+      "properties": {
+        "author": { "type": "string" },
+        "status": { "enum": ["draft", "solved", "approved"] },
+        "reviewed_by": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

@@ -1,0 +1,14 @@
+packages:
+  - "apps/*"
+  - "services/*"
+  - "packages/*"
+  - "scripts"
+
+# pnpm build-script policy (moved from the Next.js scaffold)
+allowBuilds:
+  sharp: false
+  unrs-resolver: false
+  esbuild: true
+  bigint-buffer: false
+  bufferutil: false
+  utf-8-validate: false

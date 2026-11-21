@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "case_id": "lineup-003",
+  "title": "The Silver Meridian",
+  "theme": "heist",
+  "difficulty": "hard",
+  "setting": "Sleeper train Silver Meridian, stopped at a red signal, 2:10 a.m.",
+  "crime": {
+    "summary": "The Duchess's diamond necklace was locked in the lounge-car safe room. It vanished while the train sat at a red signal from 2:10 to 2:25 a.m.",
+    "time": "2:10 to 2:25 a.m.",
+    "location": "Lounge-car safe room"
+  },
+  "suspects": [
+    {
+      "id": 0, "name": "Odette Marchand", "role": "Cabaret singer",
+      "portrait_prompt": "Noir portrait, woman in her thirties, sequined dress, red lipstick, smoky stage light",
+      "portrait": null,
+      "opening_statement": "I sang until my voice gave out. Ask the whole lounge.",
+      "attributes": { "dining_car_alibi": false, "late_show_alibi": true, "holds_safe_room_key": false, "boarded_at_origin": true, "over_180cm": false, "corridor_camera_alibi": false }
+    },
+    {
+      "id": 1, "name": "Rufus Bell", "role": "Head conductor",
+      "portrait_prompt": "Noir portrait, tall man in his fifties, navy conductor uniform, gold buttons, steady stare",
+      "portrait": null,
+      "opening_statement": "Twenty-two years on this line. Every door and every key is mine to protect.",
+      "attributes": { "dining_car_alibi": false, "late_show_alibi": false, "holds_safe_room_key": true, "boarded_at_origin": true, "over_180cm": true, "corridor_camera_alibi": false }
+    },
+    {
+      "id": 2, "name": "Priya Nair", "role": "Jeweller's courier",
+      "portrait_prompt": "Noir portrait, woman in her thirties, tailored coat, locked briefcase, alert expression",
+      "portrait": null,
+      "opening_statement": "My job was to deliver that necklace to Vienna. Now I'm the one in trouble.",
+      "attributes": { "dining_car_alibi": false, "late_show_alibi": false, "holds_safe_room_key": true, "boarded_at_origin": true, "over_180cm": true, "corridor_camera_alibi": true }
+    },
+    {
+      "id": 3, "name": "Sir Gideon Hale", "role": "Collector and passenger",
+      "portrait_prompt": "Noir portrait, tall man in his sixties, velvet jacket, monocle, amused expression",
+      "portrait": null,
+      "opening_statement": "I collect rare things, officer. I do not steal them.",
+      "attributes": { "dining_car_alibi": true, "late_show_alibi": false, "holds_safe_room_key": false, "boarded_at_origin": false, "over_180cm": true, "corridor_camera_alibi": false }
+    }
+  ],
+  "clues": [
+    { "index": 0, "kind": "context", "text": "The train halted at a red signal at 2:10 a.m. and moved off at 2:25. The necklace was in the safe room at 2:10 and gone by 2:25.", "rule": null },
+    { "index": 1, "kind": "testimony", "text": "The dining-car steward swears Sir Gideon sat at the late supper table from 2:00 until 2:30 a.m.", "rule": { "attr": "dining_car_alibi", "equals": false } },
+    { "index": 2, "kind": "context", "text": "Nothing else was taken. The cash box and two other jewel cases in the safe room were untouched.", "rule": null },
+    { "index": 3, "kind": "testimony", "text": "The lounge pianist confirms Odette sang her late set without a break from 2:00 until 2:30 a.m.", "rule": { "attr": "late_show_alibi", "equals": false } },
+    { "index": 4, "kind": "record", "text": "Only two keys open the safe room: the conductor's master key and the courier's case key.", "rule": { "attr": "holds_safe_room_key", "equals": true } },
+    { "index": 5, "kind": "record", "text": "The ticket office shows Sir Gideon boarded at the 1:00 a.m. stop. Odette, Rufus and Priya were aboard from the 9 p.m. departure.", "rule": { "attr": "boarded_at_origin", "equals": true } },
+    { "index": 6, "kind": "physical", "text": "The safe-room vent latch sits near 180 cm. Manifest heights: Odette 165, Rufus 188, Priya 183, Sir Gideon 190.", "rule": { "attr": "over_180cm", "equals": true } },
+    { "index": 7, "kind": "record", "text": "The carriage 7 corridor camera, three cars from the lounge, shows Priya there continuously from 2:08 to 2:27 a.m.", "rule": { "attr": "corridor_camera_alibi", "equals": false } }
+  ],
+  "culprit": 1,
+  "solution": {
+    "explanation": "Sir Gideon and Odette were seen elsewhere. Only Rufus and Priya held a safe-room key, boarded early and were tall enough for the vent. Priya was on camera in carriage 7 the whole time, leaving Rufus.",
+    "clue_notes": [
+      "Scene setter. Fits everyone.",
+      "Sir Gideon was in the dining car, so he is cleared.",
+      "Nothing else taken. Fits everyone.",
+      "Odette was singing, so she is cleared. Leaves Rufus and Priya.",
+      "Only Rufus and Priya hold a key. Still two suspects.",
+      "Boarding time clears Sir Gideon again. Still Rufus and Priya.",
+      "Height clears Odette again. Still Rufus and Priya.",
+      "Priya was on camera elsewhere, so she is cleared. Only Rufus remains."
+    ]
+  },
+  "meta": { "author": "hand-written", "status": "draft", "reviewed_by": null }
+}

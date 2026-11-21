@@ -1,0 +1,28 @@
+{
+  "name": "lineup",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Lineup: a murder mystery where every suspect is a stock",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "pnpm -r --if-present test",
+    "lint": "pnpm -r --if-present lint",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "cases:validate": "python3 -I packages/case-generator/validate_case.py packages/case-generator/cases/*.json",
+    "program:build": "anchor build",
+    "devnet:setup": "pnpm --filter @lineup/scripts setup",
+    "devnet:hello": "pnpm --filter @lineup/scripts hello"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "prettier": "^3.10.1",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.1"
+  },
+  "packageManager": "pnpm@12.11.2"
+}

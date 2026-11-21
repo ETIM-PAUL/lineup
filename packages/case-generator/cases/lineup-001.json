@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "case_id": "lineup-001",
+  "title": "The Lady with the Lantern",
+  "theme": "missing_painting",
+  "difficulty": "medium",
+  "setting": "Halvorsen Gallery, winter gala night, 10:52 p.m.",
+  "crime": {
+    "summary": "During the winter gala, the gallery's prized oil painting 'Lady with a Lantern' vanished from the east salon after a brief power flicker. The empty frame was left hanging on the wall.",
+    "time": "10:52 p.m.",
+    "location": "East salon"
+  },
+  "suspects": [
+    {
+      "id": 0, "name": "Vera Lindqvist", "role": "Gallery curator",
+      "portrait_prompt": "Noir portrait, woman in her fifties, sharp grey bob, pearl earrings, stern eyes, gallery lighting",
+      "portrait": null,
+      "opening_statement": "That painting is the heart of this gallery. Whoever took it will answer to me.",
+      "attributes": { "patrol_log_alibi": false, "gala_video_alibi": true, "left_handed": false, "has_debts": false, "in_building_at_1052": true, "restoration_training": false }
+    },
+    {
+      "id": 1, "name": "Dominic Cruz", "role": "Night guard",
+      "portrait_prompt": "Noir portrait, broad man in his forties, security uniform, tired eyes, flashlight in hand",
+      "portrait": null,
+      "opening_statement": "Six years on nights here and I've never lost so much as a pamphlet.",
+      "attributes": { "patrol_log_alibi": true, "gala_video_alibi": false, "left_handed": false, "has_debts": true, "in_building_at_1052": true, "restoration_training": false }
+    },
+    {
+      "id": 2, "name": "Mina Okafor", "role": "Art restorer",
+      "portrait_prompt": "Noir portrait, woman in her thirties, paint-stained apron, steady gaze, short natural hair",
+      "portrait": null,
+      "opening_statement": "I spent three weeks restoring that canvas. I'd sooner cut off my own hand than harm it.",
+      "attributes": { "patrol_log_alibi": false, "gala_video_alibi": false, "left_handed": true, "has_debts": true, "in_building_at_1052": true, "restoration_training": true }
+    },
+    {
+      "id": 3, "name": "Julian Pryce", "role": "Private art dealer",
+      "portrait_prompt": "Noir portrait, man in his sixties, tailored suit, silver moustache, thin smile",
+      "portrait": null,
+      "opening_statement": "I offered to buy it twice. Why steal what I could have bought?",
+      "attributes": { "patrol_log_alibi": false, "gala_video_alibi": false, "left_handed": true, "has_debts": true, "in_building_at_1052": false, "restoration_training": false }
+    }
+  ],
+  "clues": [
+    { "index": 0, "kind": "context", "text": "At 10:52 p.m. the east salon lights flickered for ten seconds. When they steadied, the painting was gone and its frame still hung on the wall.", "rule": null },
+    { "index": 1, "kind": "record", "text": "Dominic's patrol log places him in the cellar vaults from 10:40 to 11:00 p.m., two floors below the east salon.", "rule": { "attr": "patrol_log_alibi", "equals": false } },
+    { "index": 2, "kind": "context", "text": "Whoever took the painting wore gloves. No fingerprints were found on the frame, the wall or the lights panel.", "rule": null },
+    { "index": 3, "kind": "record", "text": "Gala video shows Vera on stage giving her donor speech, without leaving, from 10:45 to 11:05 p.m.", "rule": { "attr": "gala_video_alibi", "equals": false } },
+    { "index": 4, "kind": "physical", "text": "The canvas was sliced from its stretcher with a single left-handed stroke; the blade scored the wood on one side only.", "rule": { "attr": "left_handed", "equals": true } },
+    { "index": 5, "kind": "motive", "text": "Bank records show Dominic, Mina and Julian each carry unpaid debts above $20,000. Vera has none.", "rule": { "attr": "has_debts", "equals": true } },
+    { "index": 6, "kind": "record", "text": "The front-door scanner shows Julian's guest pass leaving the building at 10:31 p.m., twenty minutes before the flicker.", "rule": { "attr": "in_building_at_1052", "equals": true } },
+    { "index": 7, "kind": "physical", "text": "The canvas was lifted using a facing transfer, a technique only a trained restorer would know.", "rule": { "attr": "restoration_training", "equals": true } }
+  ],
+  "culprit": 2,
+  "solution": {
+    "explanation": "Dominic's log and Vera's gala video clear them. Julian had already left. Mina is left-handed, in debt, was in the building, and is the only suspect with restoration training.",
+    "clue_notes": [
+      "Scene setter. Fits everyone.",
+      "Dominic was in the cellar, so he is cleared.",
+      "Gloves. Fits everyone.",
+      "Vera was on stage on camera, so she is cleared.",
+      "Left-handed cut. Leaves Mina and Julian.",
+      "Debts fit Dominic, Mina and Julian. Leaves Mina and Julian.",
+      "Julian had left the building, so he is cleared. Only Mina remains.",
+      "Facing transfer needs restoration training. Confirms Mina."
+    ]
+  },
+  "meta": { "author": "hand-written", "status": "draft", "reviewed_by": null }
+}

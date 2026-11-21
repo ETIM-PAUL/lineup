@@ -1,0 +1,37 @@
+# Build plan and project docs (kept local)
+Lineup — 20-Phase Build Plan (Solana Blitz v10).pdf
+*.pdf
+docs/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+
+# Env and secrets
+.env
+.env.*
+*.keypair.json
+id.json
+
+# Node
+node_modules/
+.next/
+dist/
+coverage/
+
+# Rust / Anchor
+target/
+.anchor/
+test-ledger/
+
+# Local keypairs and env (never commit)
+keys/
+.env
+.env.*
+!.env.example
+
+# Misc build output
+.turbo/
+*.tsbuildinfo
+.anchor/

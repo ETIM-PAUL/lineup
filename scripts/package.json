@@ -1,0 +1,25 @@
+{
+  "name": "@lineup/scripts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "setup": "tsx src/setup-devnet.ts",
+    "hello": "tsx src/hello-world.ts",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@anchor-lang/core": "^1.2.2",
+    "@lineup/shared": "workspace:*",
+    "@magicblock-labs/ephemeral-rollups-sdk": "^0.20.0",
+    "@solana/spl-token": "^0.4.15",
+    "@solana/web3.js": "^1.99.0",
+    "bs58": "^6.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "tsx": "^4.23.15",
+    "vitest": "^5.1.1"
+  }
+}

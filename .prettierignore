@@ -1,0 +1,7 @@
+target/
+node_modules/
+.next/
+pnpm-lock.yaml
+Cargo.lock
+*.md
+packages/case-generator/cases/
