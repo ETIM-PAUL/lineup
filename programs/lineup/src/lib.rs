@@ -1,12 +1,21 @@
 //! Phase 3 hello-world: proves the delegate -> ER -> commit -> undelegate loop.
-//! Replaced by the real Config / Case / Round / Position / Vault accounts in phases 4-10.
+//! The phase 4 account layouts live in `state`; their instructions arrive in phases 6-10.
+//! The Ping account and its instructions stay until the real round loop replaces them.
 
 use anchor_lang::prelude::*;
+
+pub mod constants;
+pub mod error;
+pub mod math;
+pub mod state;
+
 use ephemeral_rollups_sdk::anchor::{commit, delegate, ephemeral};
 use ephemeral_rollups_sdk::cpi::DelegateConfig;
 use ephemeral_rollups_sdk::ephem::MagicIntentBundleBuilder;
 
 declare_id!("5iZ9ZUE9LaizSBPuEZxDm3xzYy9myBoG7azPFBuiEXY9");
+
+use crate::error::LineupError;
 
 pub const PING_SEED: &[u8] = b"ping";
 
@@ -118,10 +127,4 @@ pub struct IncrementAndCommit<'info> {
 pub struct Ping {
     pub owner: Pubkey,
     pub count: u64,
-}
-
-#[error_code]
-pub enum LineupError {
-    #[msg("Arithmetic overflow")]
-    Overflow,
 }

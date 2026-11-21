@@ -1,0 +1,29 @@
+//! Seeds and fixed sizes. Mirrors docs/phase-04 and `packages/shared`.
+
+use anchor_lang::prelude::*;
+
+pub const CONFIG_SEED: &[u8] = b"config";
+pub const CASE_SEED: &[u8] = b"case";
+pub const ROUND_SEED: &[u8] = b"round";
+pub const VAULT_SEED: &[u8] = b"vault";
+pub const MARKET_SEED: &[u8] = b"market";
+pub const POSITION_SEED: &[u8] = b"position";
+pub const RECEIPT_SEED: &[u8] = b"receipt";
+pub const DENY_SEED: &[u8] = b"deny";
+
+pub const NUM_SUSPECTS: usize = 4;
+pub const CLUE_COUNT: usize = 8;
+/// Clue text limit in UTF-8 bytes (phase 2).
+pub const MAX_CLUE_BYTES: usize = 200;
+/// `Round.winner` / `Case.revealed_culprit` value while nothing is revealed.
+pub const NO_WINNER: u8 = 255;
+/// `Position.first_buy_t` value for "never bought this suspect".
+pub const NEVER: u32 = u32::MAX;
+
+/// Max allowed spread between the largest and smallest `q`, in multiples of `b` (invariant I7).
+pub const MAX_SPREAD_IN_B: u64 = 20;
+/// ln(4) scaled by 1e15, rounded up, so the seed never under-covers the worst-case loss.
+pub const LN4_E15_CEIL: u128 = 1_386_294_361_119_891;
+
+#[constant]
+pub const USDC_UNIT: u64 = 1_000_000;

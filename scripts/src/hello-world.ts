@@ -8,7 +8,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { AnchorProvider, Program, Wallet, type Idl } from '@anchor-lang/core';
+import { AnchorProvider, Program, type Idl } from '@anchor-lang/core';
 import { GetCommitmentSignature, DELEGATION_PROGRAM_ID } from '@magicblock-labs/ephemeral-rollups-sdk';
 import {
   Connection,
@@ -16,6 +16,7 @@ import {
   PublicKey,
   Transaction,
   TransactionInstruction,
+  VersionedTransaction,
   sendAndConfirmTransaction,
 } from '@solana/web3.js';
 import { DEPLOYER_PATH, ROOT, cluster, connections, loadKeypair, until } from './common';
@@ -35,8 +36,24 @@ const ix = (p: PingProgram, name: string): IxBuilder => {
   if (!m) throw new Error(`IDL has no instruction ${name}`);
   return m();
 };
+/** Minimal wallet (the package's own `Wallet` re-export is invisible to Node's ESM/CJS interop). */
+const walletFor = (kp: Keypair) => ({
+  publicKey: kp.publicKey,
+  signTransaction: async <T extends Transaction | VersionedTransaction>(tx: T): Promise<T> => {
+    if (tx instanceof Transaction) tx.partialSign(kp);
+    else tx.sign([kp]);
+    return tx;
+  },
+  signAllTransactions: async <T extends Transaction | VersionedTransaction>(txs: T[]): Promise<T[]> => {
+    for (const tx of txs) {
+      if (tx instanceof Transaction) tx.partialSign(kp);
+      else tx.sign([kp]);
+    }
+    return txs;
+  },
+});
 const makeProgram = (conn: Connection, kp: Keypair): PingProgram =>
-  new Program(idl, new AnchorProvider(conn, new Wallet(kp), { commitment: 'confirmed' }));
+  new Program(idl, new AnchorProvider(conn, walletFor(kp), { commitment: 'confirmed' }));
 
 async function sendBase(conn: Connection, kp: Keypair, i: TransactionInstruction) {
   return sendAndConfirmTransaction(conn, new Transaction().add(i), [kp], { commitment: 'confirmed' });

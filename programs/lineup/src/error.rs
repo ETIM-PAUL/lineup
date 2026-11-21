@@ -1,0 +1,40 @@
+use anchor_lang::prelude::*;
+
+#[error_code]
+#[derive(PartialEq, Eq)]
+pub enum LineupError {
+    #[msg("Arithmetic overflow")]
+    Overflow,
+    #[msg("Caller is not authorised")]
+    Unauthorized,
+    #[msg("Program is paused")]
+    Paused,
+    #[msg("Action not allowed in the current round state")]
+    InvalidState,
+    #[msg("Trading is closed")]
+    TradingClosed,
+    #[msg("Trading is paused after a clue")]
+    TradingPaused,
+    #[msg("Trade size outside the allowed range")]
+    BadTradeSize,
+    #[msg("Slippage limit exceeded")]
+    Slippage,
+    #[msg("Not enough cash or shares")]
+    InsufficientFunds,
+    #[msg("Clue is not due yet or out of order")]
+    ClueNotDue,
+    #[msg("Preimage does not match the sealed hash")]
+    HashMismatch,
+    #[msg("Wallet is barred from trading")]
+    Denied,
+    #[msg("Deposit outside the allowed range")]
+    BadDeposit,
+    #[msg("Wrong ER validator")]
+    WrongValidator,
+    #[msg("Solvency bound violated")]
+    SolvencyViolation,
+    #[msg("Already settled")]
+    AlreadySettled,
+    #[msg("Price spread too wide")]
+    SpreadTooWide,
+}

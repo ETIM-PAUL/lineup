@@ -6,7 +6,7 @@ A murder mystery where every suspect is a stock. Clues drop live, prices move, a
 
 | Path | What it is |
 |---|---|
-| `programs/lineup` | Anchor program (currently the phase 3 hello-world; real accounts arrive in phases 4-10) |
+| `programs/lineup` | Anchor program: phase 4 account layouts and rules in `state/`, `math.rs`; phase 3 hello-world instructions until the real loop replaces them (phases 6-10) |
 | `apps/web` | Next.js web app |
 | `services/backend` | Case sealing and clue release service (stub until phase 12) |
 | `packages/shared` | Game parameters (phase 1) and Solana / Ephemeral Rollup endpoints |
@@ -39,6 +39,14 @@ anchor deploy --provider.cluster devnet --provider.wallet keys/deployer.json
 pnpm devnet:setup       # creates our test USDC mint and mints some to the deployer
 pnpm devnet:hello       # delegate -> run on the ER -> commit -> undelegate
 ```
+
+Deployed on devnet (phase 3):
+
+| What | Address |
+|---|---|
+| Program `lineup` | `5iZ9ZUE9LaizSBPuEZxDm3xzYy9myBoG7azPFBuiEXY9` |
+| Test USDC mint (6 decimals, our mint authority) | `FjFrsNGMPFwtZ2Cy3txc5MM1QGt5P4LQLW7R4RpNR8r1` |
+| Deployer / upgrade authority | `Fsm9c9RwBZqqs2xbJNaQVHnuxpp4tjk4evbgJZgytahQ` |
 
 Endpoints (from `packages/shared/src/endpoints.ts`): Solana devnet `https://api.devnet.solana.com`, Ephemeral Rollup `https://devnet-us.magicblock.app` (validator 2.0, required by SDK 0.20.x), Magic Router `https://devnet-router.magicblock.app`.
 
