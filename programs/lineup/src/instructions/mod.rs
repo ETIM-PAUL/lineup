@@ -1,15 +1,27 @@
+pub mod claim;
+pub mod close_position;
+pub mod collect_fees;
 pub mod create_case;
 pub mod create_round;
+pub mod finalize_close;
 pub mod initialize_config;
 pub mod join_round;
+pub mod refund;
 pub mod release_clue;
 pub mod reveal;
+pub mod sweep;
 pub mod trade;
 
+pub use claim::*;
+pub use close_position::*;
+pub use collect_fees::*;
 pub use create_case::*;
 pub use create_round::*;
+pub use finalize_close::*;
 pub use initialize_config::*;
 pub use join_round::*;
+pub use refund::*;
 pub use release_clue::*;
 pub use reveal::*;
+pub use sweep::*;
 pub use trade::*;

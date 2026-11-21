@@ -1,4 +1,5 @@
 use crate::constants::*;
+use crate::math::claim_amount;
 use anchor_lang::prelude::*;
 
 /// One player's trading ledger for one round, delegated to the ER. PDA `["position", round, owner]`.
@@ -33,6 +34,11 @@ impl Position {
             trades: 0,
             bump,
         }
+    }
+
+    /// What this position is paid when `winner` is guilty: leftover cash plus 1 USDC per winning share.
+    pub fn claim_payout(&self, winner: u8) -> Option<u64> {
+        claim_amount(self.cash, *self.shares.get(winner as usize)?)
     }
 
     /// `undelegate_position` is open to anyone after the round ends, otherwise owner/session only.

@@ -15,6 +15,9 @@ pub use receipt::*;
 pub use round::*;
 
 #[cfg(test)]
+mod settlement_tests;
+
+#[cfg(test)]
 mod size_tests {
     use super::*;
     use anchor_lang::prelude::*;

@@ -51,4 +51,10 @@ pub enum LineupError {
     CaseAlreadyRevealed,
     #[msg("Round start time is in the past")]
     StartInPast,
+    #[msg("The claim window has closed")]
+    ClaimWindowClosed,
+    #[msg("The claim window is still open")]
+    ClaimWindowOpen,
+    #[msg("Refunds are not open yet")]
+    RefundTooEarly,
 }

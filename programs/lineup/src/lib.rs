@@ -79,6 +79,43 @@ pub mod lineup {
         sell_handler(ctx, suspect, shares, min_return)
     }
 
+    // ---- Phase 8: settlement, claims and refunds
+
+    /// Anyone: copy the Market's final state onto the Round once it is back on Solana and Closed.
+    pub fn finalize_close(ctx: Context<FinalizeClose>) -> Result<()> {
+        finalize_close_handler(ctx)
+    }
+
+    /// Player: collect leftover cash plus $1 per winning share after the reveal.
+    pub fn claim(ctx: Context<Claim>) -> Result<()> {
+        claim_handler(ctx)
+    }
+
+    /// Anyone: move the round's fees to the treasury after a reveal (once).
+    pub fn collect_fees(ctx: Context<CollectFees>) -> Result<()> {
+        collect_fees_handler(ctx)
+    }
+
+    /// Anyone: open refunds when no reveal arrived by the deadline.
+    pub fn open_refund(ctx: Context<OpenRefund>) -> Result<()> {
+        open_refund_handler(ctx)
+    }
+
+    /// Player: withdraw the whole deposit in a refunded round.
+    pub fn refund(ctx: Context<Refund>) -> Result<()> {
+        refund_handler(ctx)
+    }
+
+    /// Player: reclaim the Position's rent after a refund or settlement.
+    pub fn close_position(ctx: Context<ClosePosition>) -> Result<()> {
+        close_position_handler(ctx)
+    }
+
+    /// Anyone: after the claim window, send what is left to the treasury and settle the round.
+    pub fn sweep(ctx: Context<Sweep>) -> Result<()> {
+        sweep_handler(ctx)
+    }
+
     /// Anyone: reveal the culprit on a Closed round, checked against the sealed hash.
     pub fn reveal(ctx: Context<Reveal>, culprit: u8, salt: [u8; 32]) -> Result<()> {
         reveal_handler(ctx, culprit, salt)

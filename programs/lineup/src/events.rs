@@ -34,3 +34,43 @@ pub struct Traded {
     pub amount: u64,
     pub fee: u64,
 }
+
+#[event]
+pub struct RoundFinalized {
+    pub round: Pubkey,
+    pub final_q: [u64; 4],
+    pub collected: u64,
+    pub fees: u64,
+}
+
+#[event]
+pub struct Claimed {
+    pub round: Pubkey,
+    pub owner: Pubkey,
+    pub payout: u64,
+}
+
+#[event]
+pub struct RefundOpened {
+    pub round: Pubkey,
+    pub claim_deadline: i64,
+}
+
+#[event]
+pub struct Refunded {
+    pub round: Pubkey,
+    pub owner: Pubkey,
+    pub amount: u64,
+}
+
+#[event]
+pub struct FeesCollected {
+    pub round: Pubkey,
+    pub amount: u64,
+}
+
+#[event]
+pub struct Swept {
+    pub round: Pubkey,
+    pub amount: u64,
+}

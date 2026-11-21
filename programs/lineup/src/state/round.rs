@@ -1,6 +1,7 @@
 use crate::constants::*;
 use crate::error::LineupError;
 use crate::math::{lmsr_bound_ok, payout_budget};
+use crate::state::{Market, MarketState};
 use anchor_lang::prelude::*;
 
 #[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, PartialEq, Eq, Debug, InitSpace)]
@@ -80,6 +81,122 @@ impl Round {
         ) && self
             .refund_opens_after(reveal_timeout_secs)
             .is_some_and(|t| now > t)
+    }
+}
+
+impl Round {
+    /// Copies the final market state onto the round once the Market is back on Solana and Closed.
+    /// Refuses numbers that break conservation (collected + fees can never exceed what was deposited).
+    pub fn finalize(&mut self, market: &Market) -> std::result::Result<(), LineupError> {
+        if self.state != RoundState::Open || market.state != MarketState::Closed {
+            return Err(LineupError::InvalidState);
+        }
+        if market.end_ts != self.end_ts || market.start_ts != self.start_ts {
+            return Err(LineupError::WrongRound);
+        }
+        let used = market
+            .collected
+            .checked_add(market.fees)
+            .ok_or(LineupError::Overflow)?;
+        if used > self.total_deposited {
+            return Err(LineupError::SolvencyViolation);
+        }
+        self.final_q = market.q;
+        self.final_collected = market.collected;
+        self.final_fees = market.fees;
+        self.state = RoundState::Closed;
+        Ok(())
+    }
+
+    /// Opens the refund path once the reveal deadline has passed without a reveal.
+    pub fn open_refund(
+        &mut self,
+        now: i64,
+        reveal_timeout_secs: u32,
+        claim_window_secs: u32,
+    ) -> std::result::Result<(), LineupError> {
+        if !self.can_open_refund(now, reveal_timeout_secs) {
+            return Err(
+                if matches!(
+                    self.state,
+                    RoundState::Scheduled | RoundState::Open | RoundState::Closed
+                ) {
+                    LineupError::RefundTooEarly
+                } else {
+                    LineupError::InvalidState
+                },
+            );
+        }
+        self.claim_deadline = now
+            .checked_add(claim_window_secs as i64)
+            .ok_or(LineupError::Overflow)?;
+        self.state = RoundState::Refund;
+        Ok(())
+    }
+
+    /// Books a winner's payout against the budget (invariant I4). Claims stop when the window closes.
+    pub fn settle_claim(&mut self, payout: u64, now: i64) -> std::result::Result<(), LineupError> {
+        if self.state != RoundState::Revealed || self.winner == NO_WINNER {
+            return Err(LineupError::InvalidState);
+        }
+        if now >= self.claim_deadline {
+            return Err(LineupError::ClaimWindowClosed);
+        }
+        let paid = self
+            .paid_out
+            .checked_add(payout)
+            .ok_or(LineupError::Overflow)?;
+        if paid > self.payout_budget {
+            return Err(LineupError::SolvencyViolation);
+        }
+        self.paid_out = paid;
+        Ok(())
+    }
+
+    /// Books a refund of a player's full deposit. Total refunds can never exceed total deposits.
+    pub fn settle_refund(
+        &mut self,
+        deposited: u64,
+        now: i64,
+    ) -> std::result::Result<(), LineupError> {
+        if self.state != RoundState::Refund {
+            return Err(LineupError::InvalidState);
+        }
+        if now >= self.claim_deadline {
+            return Err(LineupError::ClaimWindowClosed);
+        }
+        let paid = self
+            .paid_out
+            .checked_add(deposited)
+            .ok_or(LineupError::Overflow)?;
+        if paid > self.total_deposited {
+            return Err(LineupError::SolvencyViolation);
+        }
+        self.paid_out = paid;
+        Ok(())
+    }
+
+    /// Fees owed to the treasury. Only after a reveal, and only once.
+    pub fn fees_due(&self) -> std::result::Result<u64, LineupError> {
+        if self.state != RoundState::Revealed {
+            return Err(LineupError::InvalidState);
+        }
+        if self.fees_collected {
+            return Err(LineupError::AlreadySettled);
+        }
+        Ok(self.final_fees)
+    }
+
+    /// Closes out a round whose claim window is over. Leftover funds go to the treasury.
+    pub fn settle(&mut self, now: i64) -> std::result::Result<(), LineupError> {
+        if !matches!(self.state, RoundState::Revealed | RoundState::Refund) {
+            return Err(LineupError::InvalidState);
+        }
+        if now < self.claim_deadline {
+            return Err(LineupError::ClaimWindowOpen);
+        }
+        self.state = RoundState::Settled;
+        Ok(())
     }
 }
 
@@ -251,5 +368,209 @@ mod tests {
         let mut r = round(Closed);
         r.final_fees = 1;
         assert_eq!(r.apply_reveal(0, 0, 1), Err(LineupError::SolvencyViolation));
+    }
+
+    // ---- settlement rules (phase 8)
+
+    use crate::state::{Market, MarketState};
+
+    fn closed_market(r: &Round) -> Market {
+        Market {
+            round: Pubkey::default(),
+            case_id: [0; 16],
+            state: MarketState::Closed,
+            b_usdc: 100_000_000,
+            fee_bps: 100,
+            min_trade: 1_000_000,
+            max_trade: 100_000_000,
+            clue_pause_secs: 5,
+            clue_interval_secs: 30,
+            start_ts: r.start_ts,
+            end_ts: r.end_ts,
+            pause_until: 0,
+            q: [0, 100_000_000, 40_000_000, 0],
+            collected: 43_988_368,
+            fees: 440_000,
+            next_clue: 8,
+            clue_commits: [[0; 32]; CLUE_COUNT],
+            clue_len: [0; CLUE_COUNT],
+            clue_text: [[0; MAX_CLUE_BYTES]; CLUE_COUNT],
+            trades: 10,
+            bump: 0,
+        }
+    }
+
+    #[test]
+    fn finalize_copies_the_final_market_state_and_closes_the_round() {
+        let mut r = round(Open);
+        r.total_deposited = 500_000_000;
+        let m = closed_market(&r);
+        assert_eq!(r.finalize(&m), Ok(()));
+        assert_eq!(r.state, Closed);
+        assert_eq!(
+            (r.final_q, r.final_collected, r.final_fees),
+            (m.q, m.collected, m.fees)
+        );
+    }
+
+    #[test]
+    fn finalize_needs_an_open_round_a_closed_market_matching_times_and_sane_numbers() {
+        let mut base = round(Open);
+        base.total_deposited = 500_000_000;
+        for st in [Scheduled, Closed, Revealed, Refund, Settled] {
+            let mut r = base.clone();
+            r.state = st;
+            assert_eq!(
+                r.finalize(&closed_market(&r)),
+                Err(LineupError::InvalidState),
+                "{st:?}"
+            );
+        }
+        let mut still_trading = closed_market(&base);
+        still_trading.state = MarketState::Trading;
+        assert_eq!(
+            base.clone().finalize(&still_trading),
+            Err(LineupError::InvalidState)
+        );
+        let mut other_times = closed_market(&base);
+        other_times.end_ts += 1;
+        assert_eq!(
+            base.clone().finalize(&other_times),
+            Err(LineupError::WrongRound)
+        );
+        // collected + fees larger than everything deposited cannot be true
+        let mut inflated = closed_market(&base);
+        inflated.collected = 499_999_999;
+        inflated.fees = 2;
+        assert_eq!(
+            base.clone().finalize(&inflated),
+            Err(LineupError::SolvencyViolation)
+        );
+        let mut overflow = closed_market(&base);
+        overflow.collected = u64::MAX;
+        overflow.fees = 1;
+        assert_eq!(base.clone().finalize(&overflow), Err(LineupError::Overflow));
+    }
+
+    #[test]
+    fn refunds_open_only_after_the_timeout_and_never_after_a_reveal() {
+        for st in [Scheduled, Open, Closed] {
+            let mut r = round(st);
+            assert_eq!(
+                r.open_refund(1_240 + 600, 600, 100),
+                Err(LineupError::RefundTooEarly),
+                "{st:?} at the boundary"
+            );
+            assert_eq!(r.state, st);
+            assert_eq!(r.open_refund(1_240 + 601, 600, 100), Ok(()));
+            assert_eq!((r.state, r.claim_deadline), (Refund, 1_240 + 601 + 100));
+        }
+        for st in [Revealed, Refund, Settled] {
+            assert_eq!(
+                round(st).open_refund(9_999_999, 600, 100),
+                Err(LineupError::InvalidState),
+                "{st:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn claims_need_a_reveal_stay_inside_the_window_and_never_exceed_the_budget() {
+        let mut r = round(Revealed);
+        r.winner = 1;
+        r.payout_budget = 1_000;
+        r.claim_deadline = 5_000;
+        assert_eq!(r.settle_claim(400, 4_999), Ok(()));
+        assert_eq!(r.settle_claim(600, 4_999), Ok(()), "exactly the budget");
+        assert_eq!(r.paid_out, 1_000);
+        assert_eq!(
+            r.settle_claim(1, 4_999),
+            Err(LineupError::SolvencyViolation),
+            "one unit over"
+        );
+        assert_eq!(
+            r.settle_claim(0, 5_000),
+            Err(LineupError::ClaimWindowClosed),
+            "window closes at the deadline"
+        );
+        assert_eq!(r.paid_out, 1_000, "rejected claims book nothing");
+        for st in [Scheduled, Open, Closed, Refund, Settled] {
+            let mut x = round(st);
+            x.winner = 1;
+            assert_eq!(
+                x.settle_claim(0, 0),
+                Err(LineupError::InvalidState),
+                "{st:?}"
+            );
+        }
+        let mut no_winner = round(Revealed);
+        no_winner.claim_deadline = 5_000;
+        assert_eq!(
+            no_winner.settle_claim(0, 0),
+            Err(LineupError::InvalidState),
+            "revealed but no winner recorded"
+        );
+        let mut huge = round(Revealed);
+        huge.winner = 0;
+        huge.paid_out = u64::MAX;
+        huge.payout_budget = u64::MAX;
+        huge.claim_deadline = 5_000;
+        assert_eq!(huge.settle_claim(1, 0), Err(LineupError::Overflow));
+    }
+
+    #[test]
+    fn refunds_stay_inside_the_window_and_never_exceed_total_deposits() {
+        let mut r = round(Refund);
+        r.total_deposited = 900;
+        r.claim_deadline = 5_000;
+        assert_eq!(r.settle_refund(500, 100), Ok(()));
+        assert_eq!(r.settle_refund(400, 100), Ok(()));
+        assert_eq!(r.settle_refund(1, 100), Err(LineupError::SolvencyViolation));
+        assert_eq!(
+            r.settle_refund(0, 5_000),
+            Err(LineupError::ClaimWindowClosed)
+        );
+        for st in [Scheduled, Open, Closed, Revealed, Settled] {
+            assert_eq!(
+                round(st).settle_refund(0, 0),
+                Err(LineupError::InvalidState),
+                "{st:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn fees_are_due_once_and_only_after_a_reveal() {
+        let mut r = round(Revealed);
+        r.final_fees = 440_000;
+        assert_eq!(r.fees_due(), Ok(440_000));
+        r.fees_collected = true;
+        assert_eq!(r.fees_due(), Err(LineupError::AlreadySettled));
+        for st in [Scheduled, Open, Closed, Refund, Settled] {
+            assert_eq!(
+                round(st).fees_due(),
+                Err(LineupError::InvalidState),
+                "{st:?}: fees are not paid out in a refund"
+            );
+        }
+    }
+
+    #[test]
+    fn a_round_settles_only_after_its_claim_window() {
+        for st in [Revealed, Refund] {
+            let mut r = round(st);
+            r.claim_deadline = 5_000;
+            assert_eq!(r.settle(4_999), Err(LineupError::ClaimWindowOpen));
+            assert_eq!(r.settle(5_000), Ok(()));
+            assert_eq!(r.state, Settled);
+            assert_eq!(r.settle(9_999), Err(LineupError::InvalidState), "only once");
+        }
+        for st in [Scheduled, Open, Closed] {
+            assert_eq!(
+                round(st).settle(u32::MAX as i64),
+                Err(LineupError::InvalidState),
+                "{st:?}"
+            );
+        }
     }
 }

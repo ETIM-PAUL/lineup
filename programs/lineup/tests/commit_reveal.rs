@@ -2,70 +2,12 @@ mod common;
 
 use anchor_lang::{prelude::Pubkey, InstructionData, ToAccountMetas};
 use common::*;
-use lineup::{
-    commit::{case_id_from_str, clue_commit, culprit_commit},
-    constants::*,
-    error::LineupError,
-    state::*,
-};
+use lineup::{constants::*, error::LineupError, state::*};
 use solana_account::Account;
 use solana_keypair::Keypair;
 use solana_signer::Signer;
 
-const CASE_ID_STR: &str = "lineup-001";
-const CULPRIT: u8 = 2;
-const CULPRIT_SALT: [u8; 32] = [0xC1; 32];
-const TEXTS: [&str; CLUE_COUNT] = [
-    "At 10:52 p.m. the lights flickered.",
-    "Dominic was in the cellar.",
-    "Whoever took it wore gloves.",
-    "Vera was on stage on camera.",
-    "The cut was left-handed.",
-    "Three suspects carry debts.",
-    "Julian left at 10:31 p.m.",
-    "A facing transfer needs training.",
-];
-fn clue_salt(i: usize) -> [u8; 32] {
-    [0xA0 + i as u8; 32]
-}
-
 impl Env {
-    fn sealed() -> (lineup::commit::Hash32, [lineup::commit::Hash32; CLUE_COUNT]) {
-        let id = case_id_from_str(CASE_ID_STR);
-        let clues =
-            std::array::from_fn(|i| clue_commit(&id, i as u8, &clue_salt(i), TEXTS[i].as_bytes()));
-        (culprit_commit(&id, CULPRIT, &CULPRIT_SALT), clues)
-    }
-
-    fn case_pda(&self) -> Pubkey {
-        Pubkey::find_program_address(&[CASE_SEED, &self.case_id], &lineup::ID).0
-    }
-
-    fn create_case_with(
-        &mut self,
-        signer: &Keypair,
-        culprit: [u8; 32],
-        clues: [[u8; 32]; CLUE_COUNT],
-    ) -> Result<(), u32> {
-        let metas = lineup::accounts::CreateCase {
-            admin: common::pk(&signer.pubkey()),
-            config: self.config,
-            case: self.case_pda(),
-            system_program: anchor_lang::system_program::ID,
-        }
-        .to_account_metas(None);
-        let ix = Self::ix(
-            lineup::instruction::CreateCase {
-                case_id: self.case_id,
-                culprit_commit: culprit,
-                clue_commits: clues,
-            }
-            .data(),
-            metas,
-        );
-        self.send(ix, &[signer])
-    }
-
     /// A sealed case that is assigned to a Closed round, ready to reveal.
     fn closed_round(&mut self, case_assigned: bool) -> (Pubkey, Pubkey) {
         let (cc, clues) = Self::sealed();
@@ -104,24 +46,6 @@ impl Env {
         };
         self.write(&round_key, &round);
         (case_key, round_key)
-    }
-
-    fn reveal(
-        &mut self,
-        case: Pubkey,
-        round: Pubkey,
-        culprit: u8,
-        salt: [u8; 32],
-    ) -> Result<(), u32> {
-        let metas = lineup::accounts::Reveal {
-            config: self.config,
-            case,
-            round,
-        }
-        .to_account_metas(None);
-        let ix = Self::ix(lineup::instruction::Reveal { culprit, salt }.data(), metas);
-        let admin = self.admin_key(); // anyone can call; the admin key is only the fee payer here
-        self.send(ix, &[&admin])
     }
 }
 

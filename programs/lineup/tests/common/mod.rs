@@ -13,7 +13,13 @@ use anchor_spl::token::spl_token::{
     self,
     state::{Account as TokenAccountState, AccountState, Mint as MintState},
 };
-use lineup::{constants::*, error::LineupError, instructions::ConfigArgs};
+use lineup::{
+    commit::{case_id_from_str, clue_commit, culprit_commit},
+    constants::*,
+    error::LineupError,
+    instructions::ConfigArgs,
+    state::*,
+};
 use litesvm::LiteSVM;
 use solana_account::Account;
 use solana_address::Address;
@@ -241,4 +247,273 @@ impl Env {
             .expect("token account exists");
         TokenAccountState::unpack(&a.data).unwrap().owner
     }
+}
+
+pub const START: i64 = 1_000;
+/// b = 100 USDC: 100 * ln 4, rounded up.
+pub const SEED: u64 = 138_629_437;
+
+pub const CASE_ID_STR: &str = "lineup-001";
+pub const CULPRIT: u8 = 2;
+pub const CULPRIT_SALT: [u8; 32] = [0xC1; 32];
+pub const TEXTS: [&str; CLUE_COUNT] = [
+    "At 10:52 p.m. the lights flickered.",
+    "Dominic was in the cellar.",
+    "Whoever took it wore gloves.",
+    "Vera was on stage on camera.",
+    "The cut was left-handed.",
+    "Three suspects carry debts.",
+    "Julian left at 10:31 p.m.",
+    "A facing transfer needs training.",
+];
+pub fn clue_salt(i: usize) -> [u8; 32] {
+    [0xA0 + i as u8; 32]
+}
+
+pub struct World {
+    pub mint: Pubkey,
+    pub treasury: Pubkey,
+}
+
+impl Env {
+    /// Mint, a funded treasury and an initialised config that points at them.
+    pub fn world(&mut self, treasury_usdc: u64) -> World {
+        let mint = self.create_mint(6);
+        let admin = pk(&self.admin.pubkey());
+        let treasury = self.create_token_account(&mint, &admin, treasury_usdc);
+        let mut args = Env::args();
+        args.treasury = treasury;
+        args.usdc_mint = mint;
+        self.init_config(args).unwrap();
+        self.set_time(500);
+        World { mint, treasury }
+    }
+
+    pub fn round_pda(id: u64) -> Pubkey {
+        Pubkey::find_program_address(&[ROUND_SEED, &id.to_le_bytes()], &lineup::ID).0
+    }
+
+    pub fn vault_pda(round: &Pubkey) -> Pubkey {
+        Pubkey::find_program_address(&[VAULT_SEED, round.as_ref()], &lineup::ID).0
+    }
+
+    pub fn position_pda(round: &Pubkey, owner: &Pubkey) -> Pubkey {
+        Pubkey::find_program_address(
+            &[POSITION_SEED, round.as_ref(), owner.as_ref()],
+            &lineup::ID,
+        )
+        .0
+    }
+
+    pub fn receipt_pda(round: &Pubkey, owner: &Pubkey) -> Pubkey {
+        Pubkey::find_program_address(&[RECEIPT_SEED, round.as_ref(), owner.as_ref()], &lineup::ID).0
+    }
+
+    pub fn market_pda(round: &Pubkey) -> Pubkey {
+        Pubkey::find_program_address(&[MARKET_SEED, round.as_ref()], &lineup::ID).0
+    }
+
+    pub fn create_round_as(
+        &mut self,
+        w: &World,
+        signer: &Keypair,
+        start_ts: i64,
+    ) -> Result<Pubkey, u32> {
+        let id = self.read::<Config>(&self.config).next_round_id;
+        let round = Self::round_pda(id);
+        let metas = lineup::accounts::CreateRound {
+            admin: pk(&signer.pubkey()),
+            config: self.config,
+            round,
+            usdc_mint: w.mint,
+            vault: Self::vault_pda(&round),
+            treasury: w.treasury,
+            token_program: anchor_spl::token::ID,
+            system_program: anchor_lang::system_program::ID,
+        }
+        .to_account_metas(None);
+        let ix = Self::ix(lineup::instruction::CreateRound { start_ts }.data(), metas);
+        self.send(ix, &[signer]).map(|_| round)
+    }
+
+    pub fn create_round(&mut self, w: &World) -> Pubkey {
+        let admin = self.admin_key();
+        self.create_round_as(w, &admin, START).unwrap()
+    }
+
+    /// A funded player (SOL and USDC) with their own token account.
+    pub fn player(&mut self, w: &World, usdc: u64) -> (Keypair, Pubkey) {
+        let kp = Keypair::new();
+        self.svm.airdrop(&kp.pubkey(), 5_000_000_000).unwrap();
+        let ata = self.create_token_account(&w.mint, &pk(&kp.pubkey()), usdc);
+        (kp, ata)
+    }
+
+    pub fn join(
+        &mut self,
+        w: &World,
+        round: Pubkey,
+        kp: &Keypair,
+        usdc: Pubkey,
+        deposit: u64,
+    ) -> Result<(), u32> {
+        let player = pk(&kp.pubkey());
+        let metas = lineup::accounts::JoinRound {
+            player,
+            config: self.config,
+            round,
+            deny: Pubkey::find_program_address(&[DENY_SEED, player.as_ref()], &lineup::ID).0,
+            vault: Self::vault_pda(&round),
+            player_usdc: usdc,
+            position: Self::position_pda(&round, &player),
+            receipt: Self::receipt_pda(&round, &player),
+            token_program: anchor_spl::token::ID,
+            system_program: anchor_lang::system_program::ID,
+        }
+        .to_account_metas(None);
+        let _ = w;
+        let ix = Self::ix(lineup::instruction::JoinRound { deposit }.data(), metas);
+        self.send(ix, &[kp])
+    }
+
+    /// Writes the delegated Market as it would look after `open_round` (built in phase 9/10).
+    pub fn open_market(&mut self, round: Pubkey) -> Pubkey {
+        let key = Self::market_pda(&round);
+        let (_, bump) = Pubkey::find_program_address(&[MARKET_SEED, round.as_ref()], &lineup::ID);
+        let cfg: Config = self.read(&self.config);
+        let m = Market {
+            round,
+            case_id: self.case_id,
+            state: MarketState::Trading,
+            b_usdc: cfg.b_usdc,
+            fee_bps: cfg.fee_bps,
+            min_trade: cfg.min_trade,
+            max_trade: cfg.max_trade,
+            clue_pause_secs: cfg.clue_pause_secs,
+            clue_interval_secs: cfg.clue_interval_secs,
+            start_ts: START,
+            end_ts: START + cfg.round_len_secs as i64,
+            pause_until: 0,
+            q: [0; NUM_SUSPECTS],
+            collected: 0,
+            fees: 0,
+            next_clue: 0,
+            clue_commits: [[1; 32]; CLUE_COUNT],
+            clue_len: [0; CLUE_COUNT],
+            clue_text: [[0; MAX_CLUE_BYTES]; CLUE_COUNT],
+            trades: 0,
+            bump,
+        };
+        self.write(&key, &m);
+        key
+    }
+
+    pub fn trade(
+        &mut self,
+        round: Pubkey,
+        kp: &Keypair,
+        buy: bool,
+        suspect: u8,
+        shares: u64,
+        limit: u64,
+    ) -> Result<(), u32> {
+        let owner = pk(&kp.pubkey());
+        let metas = lineup::accounts::Trade {
+            owner,
+            market: Self::market_pda(&round),
+            position: Self::position_pda(&round, &owner),
+        }
+        .to_account_metas(None);
+        let data = if buy {
+            lineup::instruction::Buy {
+                suspect,
+                shares,
+                max_cost: limit,
+            }
+            .data()
+        } else {
+            lineup::instruction::Sell {
+                suspect,
+                shares,
+                min_return: limit,
+            }
+            .data()
+        };
+        let ix = Self::ix(data, metas);
+        self.send(ix, &[kp])
+    }
+
+    pub fn sealed() -> (lineup::commit::Hash32, [lineup::commit::Hash32; CLUE_COUNT]) {
+        let id = case_id_from_str(CASE_ID_STR);
+        let clues =
+            std::array::from_fn(|i| clue_commit(&id, i as u8, &clue_salt(i), TEXTS[i].as_bytes()));
+        (culprit_commit(&id, CULPRIT, &CULPRIT_SALT), clues)
+    }
+
+    pub fn case_pda(&self) -> Pubkey {
+        Pubkey::find_program_address(&[CASE_SEED, &self.case_id], &lineup::ID).0
+    }
+
+    pub fn create_case_with(
+        &mut self,
+        signer: &Keypair,
+        culprit: [u8; 32],
+        clues: [[u8; 32]; CLUE_COUNT],
+    ) -> Result<(), u32> {
+        let metas = lineup::accounts::CreateCase {
+            admin: pk(&signer.pubkey()),
+            config: self.config,
+            case: self.case_pda(),
+            system_program: anchor_lang::system_program::ID,
+        }
+        .to_account_metas(None);
+        let ix = Self::ix(
+            lineup::instruction::CreateCase {
+                case_id: self.case_id,
+                culprit_commit: culprit,
+                clue_commits: clues,
+            }
+            .data(),
+            metas,
+        );
+        self.send(ix, &[signer])
+    }
+
+    pub fn reveal(
+        &mut self,
+        case: Pubkey,
+        round: Pubkey,
+        culprit: u8,
+        salt: [u8; 32],
+    ) -> Result<(), u32> {
+        let metas = lineup::accounts::Reveal {
+            config: self.config,
+            case,
+            round,
+        }
+        .to_account_metas(None);
+        let ix = Self::ix(lineup::instruction::Reveal { culprit, salt }.data(), metas);
+        let admin = self.admin_key(); // anyone can call; the admin key is only the fee payer here
+        self.send(ix, &[&admin])
+    }
+}
+
+pub fn started(
+    e: &mut Env,
+    usdc_each: u64,
+    deposit: u64,
+    players: usize,
+) -> (World, Pubkey, Vec<Keypair>) {
+    let w = e.world(10_000 * U);
+    let round = e.create_round(&w);
+    e.set_time(600);
+    let mut kps = vec![];
+    for _ in 0..players {
+        let (kp, ata) = e.player(&w, usdc_each);
+        e.join(&w, round, &kp, ata, deposit).unwrap();
+        kps.push(kp);
+    }
+    e.open_market(round);
+    e.set_time(1_100);
+    (w, round, kps)
 }
