@@ -1,0 +1,60 @@
+{
+  "spec": "docs/phase-02 section 3",
+  "case_id_str": "lineup-001",
+  "case_id_hex": "ffd296c335c563fbc0e8a5bf8b2bfde6",
+  "culprit": {
+    "culprit_id": 2,
+    "salt_hex": "dff14fed03eeec624121190caf399c2fe08147d9f6c66499966c7110d1dd6950",
+    "commit_hex": "f9a033abc20ee515d6478029598d084b330aa55fc01d111e7c25efd4fcc3e4e6"
+  },
+  "clues": [
+    {
+      "index": 0,
+      "text": "At 10:52 p.m. the east salon lights flickered for ten seconds.",
+      "salt_hex": "89b1c4700a16b83298edfc6c2524d28637c7ee5a491b67abea307a61eec78406",
+      "commit_hex": "76474416b095d40087e25ee3d13cb160b6069c877e0c5552ce56c3d1cca19090"
+    },
+    {
+      "index": 1,
+      "text": "Dominic's patrol log places him in the cellar vaults.",
+      "salt_hex": "adb41555ba2b279c31bd14289c2a6a7187b3ea9b307b559d32a199a466a6c858",
+      "commit_hex": "7dac93b2758daa4beeb76e483bce6e44ece10ccf43a40f828e1822f67b87dc4a"
+    },
+    {
+      "index": 2,
+      "text": "Whoever took the painting wore gloves.",
+      "salt_hex": "f3db2a835df2353df566bc98d24aea4bf2f7ac272ee86dd68e357a639afd442a",
+      "commit_hex": "4c112d85f17900acd12f707fea7ef8c3643e3869648593d7de5427d127cf63e7"
+    },
+    {
+      "index": 3,
+      "text": "Gala video shows Vera on stage giving her donor speech.",
+      "salt_hex": "7b5f66ca8e1367fc340c4c237527426fe3b45b1593436c246d8d78127912b03c",
+      "commit_hex": "32ae00a434e1203b9e56b2f9b7b642f07d1e1e22b0032b3456c20128adfddda6"
+    },
+    {
+      "index": 4,
+      "text": "Loans of £40,000 to Edmund and £25,000 to Dr. Wren, both unpaid.",
+      "salt_hex": "a4a99c03bd503ee05b754771135a50d4da70e7356de1967d7c2b02caf1861bc8",
+      "commit_hex": "7f8033598a081ec856734352cbcda9f12fb10792114a22d377fdeb7fb42b1f3e"
+    },
+    {
+      "index": 5,
+      "text": "Julian's café receipt is stamped 10:31 p.m.",
+      "salt_hex": "b7668861bccea18ea936d8470ab864b699671141e8091c902afa621f2251d7dc",
+      "commit_hex": "5b65f8dce8e71de9218c51b9a201f68a7572e6d9e95bc1ec5ab7fe2b5ad32cf5"
+    },
+    {
+      "index": 6,
+      "text": "The canvas was lifted using a facing transfer.",
+      "salt_hex": "2f8357977fc0bee04d54db0b06186d23050a1cfbf6a50635625a23b5139b4583",
+      "commit_hex": "33f546ad32be7c53f132fce202d9f253b05d2c8e8f59a225d8832170a69f3c02"
+    },
+    {
+      "index": 7,
+      "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "salt_hex": "9ad7abec81f8874d3287f8f24ef765c2a15f9e2f7f0ef542dc4b873509ed4403",
+      "commit_hex": "80a3924faf34159f44bdca4b0a3a735d0c32bc058192433c9f0ff5fa83dfafd9"
+    }
+  ]
+}

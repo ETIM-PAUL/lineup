@@ -4,10 +4,15 @@
 
 use anchor_lang::prelude::*;
 
+pub mod commit;
 pub mod constants;
 pub mod error;
+pub mod events;
+pub mod instructions;
 pub mod math;
 pub mod state;
+
+pub use instructions::*;
 
 use ephemeral_rollups_sdk::anchor::{commit, delegate, ephemeral};
 use ephemeral_rollups_sdk::cpi::DelegateConfig;
@@ -23,6 +28,40 @@ pub const PING_SEED: &[u8] = b"ping";
 #[program]
 pub mod lineup {
     use super::*;
+
+    // ---- Phase 6: sealed case, clue release, reveal
+
+    /// Admin sets the game parameters once.
+    pub fn initialize_config(ctx: Context<InitializeConfig>, args: ConfigArgs) -> Result<()> {
+        initialize_config_handler(ctx, args)
+    }
+
+    /// Admin seals a case: culprit hash plus one hash per clue.
+    pub fn create_case(
+        ctx: Context<CreateCase>,
+        case_id: [u8; 16],
+        culprit_commit: [u8; 32],
+        clue_commits: [[u8; 32]; 8],
+    ) -> Result<()> {
+        create_case_handler(ctx, case_id, culprit_commit, clue_commits)
+    }
+
+    /// ER: publish the next clue if its text matches the sealed hash.
+    pub fn release_clue(
+        ctx: Context<ReleaseClue>,
+        index: u8,
+        text: String,
+        salt: [u8; 32],
+    ) -> Result<()> {
+        release_clue_handler(ctx, index, text, salt)
+    }
+
+    /// Anyone: reveal the culprit on a Closed round, checked against the sealed hash.
+    pub fn reveal(ctx: Context<Reveal>, culprit: u8, salt: [u8; 32]) -> Result<()> {
+        reveal_handler(ctx, culprit, salt)
+    }
+
+    // ---- Phase 3 hello-world (replaced by the real round loop in phases 7-10)
 
     /// Create the caller's ping account (count = 0).
     pub fn initialize(ctx: Context<Initialize>) -> Result<()> {

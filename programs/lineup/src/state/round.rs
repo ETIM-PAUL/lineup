@@ -1,4 +1,6 @@
 use crate::constants::*;
+use crate::error::LineupError;
+use crate::math::{lmsr_bound_ok, payout_budget};
 use anchor_lang::prelude::*;
 
 #[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, PartialEq, Eq, Debug, InitSpace)]
@@ -81,6 +83,47 @@ impl Round {
     }
 }
 
+/// What a verified reveal did to the round.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum RevealOutcome {
+    /// Winner recorded, payouts open.
+    Paid,
+    /// The LMSR solvency bound failed (invariant I3), so the round goes to Refund instead of paying.
+    SolvencyRefund,
+}
+
+impl Round {
+    /// Applies an already-verified culprit to a Closed round (invariants I3 and I4).
+    pub fn apply_reveal(
+        &mut self,
+        culprit: u8,
+        now: i64,
+        claim_window_secs: u32,
+    ) -> std::result::Result<RevealOutcome, LineupError> {
+        if self.state != RoundState::Closed {
+            return Err(LineupError::InvalidState);
+        }
+        if (culprit as usize) >= NUM_SUSPECTS {
+            return Err(LineupError::BadCulprit);
+        }
+        let deadline = now
+            .checked_add(claim_window_secs as i64)
+            .ok_or(LineupError::Overflow)?;
+        let q_winner = self.final_q[culprit as usize];
+        if !lmsr_bound_ok(q_winner, self.seed_amount, self.final_collected) {
+            self.state = RoundState::Refund;
+            self.claim_deadline = deadline;
+            return Ok(RevealOutcome::SolvencyRefund);
+        }
+        self.payout_budget = payout_budget(self.seed_amount, self.total_deposited, self.final_fees)
+            .ok_or(LineupError::SolvencyViolation)?;
+        self.winner = culprit;
+        self.claim_deadline = deadline;
+        self.state = RoundState::Revealed;
+        Ok(RevealOutcome::Paid)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -156,5 +199,57 @@ mod tests {
         assert!(r.can_open_refund(1_240 + 601, 600));
         assert!(!round(Revealed).can_open_refund(9_999_999, 600));
         assert!(round(Open).can_open_refund(9_999_999, 600)); // ER never returned the Market
+    }
+
+    #[test]
+    fn reveal_records_the_winner_and_the_payout_budget() {
+        let mut r = round(Closed);
+        r.seed_amount = 138_629_437;
+        r.total_deposited = 500_000_000;
+        r.final_collected = 43_988_368;
+        r.final_fees = 2_000_000;
+        r.final_q = [0, 100_000_000, 40_000_000, 0];
+        assert_eq!(r.apply_reveal(1, 5_000, 604_800), Ok(RevealOutcome::Paid));
+        assert_eq!(r.state, Revealed);
+        assert_eq!(r.winner, 1);
+        assert_eq!(r.payout_budget, 138_629_437 + 500_000_000 - 2_000_000);
+        assert_eq!(r.claim_deadline, 5_000 + 604_800);
+    }
+
+    #[test]
+    fn reveal_needs_a_closed_round_and_a_real_suspect() {
+        for st in [Scheduled, Open, Revealed, Refund, Settled] {
+            assert_eq!(
+                round(st).apply_reveal(0, 0, 1),
+                Err(LineupError::InvalidState),
+                "{st:?}"
+            );
+        }
+        assert_eq!(
+            round(Closed).apply_reveal(4, 0, 1),
+            Err(LineupError::BadCulprit)
+        );
+    }
+
+    #[test]
+    fn a_broken_solvency_bound_sends_the_round_to_refund() {
+        let mut r = round(Closed);
+        r.seed_amount = 100;
+        r.final_collected = 50;
+        r.final_q = [0, 151, 0, 0]; // winner shares exceed seed + collected
+        assert_eq!(r.apply_reveal(1, 10, 20), Ok(RevealOutcome::SolvencyRefund));
+        assert_eq!(r.state, Refund);
+        assert_eq!(r.winner, NO_WINNER);
+        assert_eq!(r.claim_deadline, 30);
+        r.state = Closed;
+        r.final_q = [0, 150, 0, 0]; // exactly at the bound is still fine
+        assert_eq!(r.apply_reveal(1, 10, 20), Ok(RevealOutcome::Paid));
+    }
+
+    #[test]
+    fn a_fee_larger_than_the_pot_cannot_produce_a_negative_budget() {
+        let mut r = round(Closed);
+        r.final_fees = 1;
+        assert_eq!(r.apply_reveal(0, 0, 1), Err(LineupError::SolvencyViolation));
     }
 }

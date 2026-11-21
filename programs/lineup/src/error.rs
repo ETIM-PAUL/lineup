@@ -37,4 +37,16 @@ pub enum LineupError {
     AlreadySettled,
     #[msg("Price spread too wide")]
     SpreadTooWide,
+    #[msg("Invalid configuration values")]
+    BadConfig,
+    #[msg("Commitments must be non-zero and all different")]
+    CommitsInvalid,
+    #[msg("Round does not belong to this case")]
+    WrongRound,
+    #[msg("Clue text must be 1 to 200 bytes")]
+    ClueTextInvalid,
+    #[msg("Culprit id must be 0 to 3")]
+    BadCulprit,
+    #[msg("Case already revealed")]
+    CaseAlreadyRevealed,
 }

@@ -29,7 +29,7 @@ mod size_tests {
         assert_eq!(total::<Config>(), 204);
         assert_eq!(total::<Case>(), 355);
         assert_eq!(total::<Round>(), 193);
-        assert_eq!(total::<Market>(), 2013);
+        assert_eq!(total::<Market>(), 2029);
         assert_eq!(total::<Position>(), 171);
         assert_eq!(total::<Receipt>(), 82);
         assert_eq!(total::<Deny>(), 41);

@@ -17,7 +17,7 @@ export const ACCOUNT_SIZES = {
   Config: 204,
   Case: 355,
   Round: 193,
-  Market: 2013,
+  Market: 2029,
   Position: 171,
   Receipt: 82,
   Deny: 41,

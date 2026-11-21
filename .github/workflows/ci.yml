@@ -32,8 +32,12 @@ jobs:
         run: pnpm cases:validate
 
   program:
-    name: Anchor program (fmt, clippy, test)
+    name: Anchor program (fmt, clippy, unit tests)
     runs-on: ubuntu-latest
+    env:
+      # The LiteSVM integration tests need target/deploy/lineup.so (anchor build), which CI does not
+      # build yet. Locally a missing .so fails the tests; here it is skipped on purpose.
+      LINEUP_SKIP_SBF_TESTS: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable

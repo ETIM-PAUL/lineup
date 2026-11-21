@@ -22,8 +22,8 @@ Node 22, pnpm 12, Rust 1.99, Solana CLI 3.1, Anchor CLI 1.1.2. The program uses 
 ```bash
 pnpm install
 pnpm typecheck && pnpm test && pnpm cases:validate
-cargo test --workspace
-anchor build            # builds target/deploy/lineup.so and the IDL
+anchor build            # builds target/deploy/lineup.so and the IDL (needed by the LiteSVM tests)
+cargo test --workspace  # unit tests, plus integration tests that run the compiled program in LiteSVM
 ```
 
 ## Devnet
