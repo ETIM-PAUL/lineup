@@ -7,7 +7,7 @@ A murder mystery where every suspect is a stock. Clues drop live, prices move, a
 | Path | What it is |
 |---|---|
 | `programs/lineup` | Anchor program: phase 4 account layouts and rules in `state/`, `math.rs`; phase 3 hello-world instructions until the real loop replaces them (phases 6-10) |
-| `apps/web` | Next.js web app |
+| `apps/web` | Next.js web app. Phase 5 design system and clickable prototype on mock data (`/`, `/round`, `/round/reveal`, `/collection`, `/leaderboard`, `/design`) |
 | `services/backend` | Case sealing and clue release service (stub until phase 12) |
 | `packages/shared` | Game parameters (phase 1) and Solana / Ephemeral Rollup endpoints |
 | `packages/case-generator` | Case JSON schema, validator and hand-written cases (phase 2) |

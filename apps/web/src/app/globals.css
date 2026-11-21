@@ -1,26 +1,134 @@
 @import "tailwindcss";
 
+/* Lineup design tokens (docs/phase-05). One dark theme: the lineup room at night. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --wall: #0e2427;       /* painted wall of the lineup room */
+  --wall-raised: #153237; /* panels, placards */
+  --wall-line: #24505a;  /* rulers, borders */
+  --silhouette: #07151a; /* figures standing in the light */
+  --bone: #ede6d3;       /* primary text, typed paper */
+  --bone-dim: #a9b8b3;   /* secondary text */
+  --tungsten: #f4b73f;   /* lamp light, primary action, suspect A */
+  --ice: #7db4e8;        /* suspect B */
+  --violet: #b195e8;     /* suspect C */
+  --mint: #7fd6b0;       /* suspect D */
+  --tape: #e2573f;       /* loss, danger, police tape */
+  --paper: #e9dfc4;      /* clue strips and case folders */
+  --paper-ink: #2a2418;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-wall: var(--wall);
+  --color-raised: var(--wall-raised);
+  --color-line: var(--wall-line);
+  --color-silhouette: var(--silhouette);
+  --color-bone: var(--bone);
+  --color-dim: var(--bone-dim);
+  --color-tungsten: var(--tungsten);
+  --color-ice: var(--ice);
+  --color-violet: var(--violet);
+  --color-mint: var(--mint);
+  --color-tape: var(--tape);
+  --color-paper: var(--paper);
+  --color-paper-ink: var(--paper-ink);
+  --font-display: var(--font-big-shoulders);
+  --font-body: var(--font-courier-prime);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--wall);
+  color-scheme: dark;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--wall);
+  color: var(--bone);
+  font-family: var(--font-courier-prime), "Courier New", monospace;
+  font-size: 1rem;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-big-shoulders), "Arial Narrow", sans-serif;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.005em;
+}
+
+.font-display {
+  font-family: var(--font-big-shoulders), "Arial Narrow", sans-serif;
+}
+
+/* Tabular figures keep prices from jittering as they change. */
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 3px solid var(--tungsten);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+/* Lamp over the lineup wall. */
+.lamp {
+  background:
+    radial-gradient(ellipse 70% 90% at 50% -10%, rgba(244, 183, 63, 0.18), transparent 70%),
+    var(--wall-raised);
+}
+
+/* Venetian-blind light across the lobby hero. */
+.blinds {
+  background-image: repeating-linear-gradient(
+    115deg,
+    rgba(244, 183, 63, 0.09) 0 26px,
+    transparent 26px 62px
+  );
+}
+
+/* Typed paper clue strip with a torn bottom edge. */
+.strip {
+  background: var(--paper);
+  color: var(--paper-ink);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 6px), 97% 100%, 93% calc(100% - 4px), 89% 100%, 85% calc(100% - 5px), 81% 100%, 77% calc(100% - 4px), 73% 100%, 69% calc(100% - 6px), 65% 100%, 61% calc(100% - 3px), 57% 100%, 53% calc(100% - 5px), 49% 100%, 45% calc(100% - 4px), 41% 100%, 37% calc(100% - 6px), 33% 100%, 29% calc(100% - 4px), 25% 100%, 21% calc(100% - 5px), 17% 100%, 13% calc(100% - 3px), 9% 100%, 5% calc(100% - 5px), 0 100%);
+  padding-bottom: 1.25rem;
+}
+
+/* A new clue slides into place once. */
+@keyframes clue-in {
+  from { opacity: 0; transform: translateY(-10px) rotate(-0.6deg); }
+  to { opacity: 1; transform: none; }
+}
+.clue-in { animation: clue-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+/* The figures rise to their odds on first view. */
+@keyframes rise {
+  from { transform: scaleY(0.2); opacity: 0; }
+  to { transform: scaleY(1); opacity: 1; }
+}
+.rise { transform-origin: bottom center; animation: rise 900ms cubic-bezier(0.2, 0.9, 0.2, 1) both; }
+
+/* Reveal sequence: lights drop, spotlight lands, the guilty figure steps forward. */
+@keyframes lights-out { from { opacity: 0; } to { opacity: 0.88; } }
+@keyframes spot { from { opacity: 0; transform: scaleX(0.4); } to { opacity: 1; transform: scaleX(1); } }
+@keyframes step-forward { from { transform: translateY(0) scale(1); } to { transform: translateY(14px) scale(1.06); } }
+@keyframes stamp { 0% { opacity: 0; transform: scale(2.2) rotate(-12deg); } 60% { opacity: 1; transform: scale(0.96) rotate(-6deg); } 100% { opacity: 1; transform: scale(1) rotate(-6deg); } }
+@keyframes fade-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+.reveal-dim { animation: lights-out 900ms ease-out 300ms both; }
+.reveal-spot { transform-origin: top center; animation: spot 700ms ease-out 1300ms both; }
+.reveal-step { animation: step-forward 700ms ease-out 1700ms both; }
+.reveal-stamp { animation: stamp 520ms cubic-bezier(0.2, 0.8, 0.2, 1) 2500ms both; }
+.reveal-after { animation: fade-in 600ms ease-out 3200ms both; }
+
+/* Reduced motion: show end states, no movement. */
+@media (prefers-reduced-motion: reduce) {
+  .clue-in, .rise, .reveal-dim, .reveal-spot, .reveal-step, .reveal-stamp, .reveal-after {
+    animation: none !important;
+  }
+  .reveal-dim { opacity: 0.88; }
+  .reveal-step { transform: translateY(14px) scale(1.06); }
+  .reveal-stamp { transform: rotate(-6deg); }
+  * { transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }

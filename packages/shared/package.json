@@ -14,5 +14,9 @@
   },
   "dependencies": {
     "@solana/web3.js": "^1.99.0"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./accounts": "./src/accounts.ts"
   }
 }
