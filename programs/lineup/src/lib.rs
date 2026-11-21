@@ -9,6 +9,7 @@ pub mod constants;
 pub mod error;
 pub mod events;
 pub mod instructions;
+pub mod lmsr;
 pub mod math;
 pub mod state;
 
@@ -54,6 +55,28 @@ pub mod lineup {
         salt: [u8; 32],
     ) -> Result<()> {
         release_clue_handler(ctx, index, text, salt)
+    }
+
+    // ---- Phase 7: seeded rounds, deposits, LMSR trading
+
+    /// Admin opens a round and seeds its vault with the house liquidity (b * ln 4).
+    pub fn create_round(ctx: Context<CreateRound>, start_ts: i64) -> Result<()> {
+        create_round_handler(ctx, start_ts)
+    }
+
+    /// A player deposits USDC once and receives a Position and a Receipt.
+    pub fn join_round(ctx: Context<JoinRound>, deposit: u64) -> Result<()> {
+        join_round_handler(ctx, deposit)
+    }
+
+    /// ER: buy whole shares of a suspect. Fails if the all-in cost exceeds `max_cost`.
+    pub fn buy(ctx: Context<Trade>, suspect: u8, shares: u64, max_cost: u64) -> Result<()> {
+        buy_handler(ctx, suspect, shares, max_cost)
+    }
+
+    /// ER: sell whole shares of a suspect. Fails if the proceeds are below `min_return`.
+    pub fn sell(ctx: Context<Trade>, suspect: u8, shares: u64, min_return: u64) -> Result<()> {
+        sell_handler(ctx, suspect, shares, min_return)
     }
 
     /// Anyone: reveal the culprit on a Closed round, checked against the sealed hash.

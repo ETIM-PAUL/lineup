@@ -1,6 +1,9 @@
 use crate::commit::verify_clue;
 use crate::constants::*;
 use crate::error::LineupError;
+use crate::lmsr;
+use crate::math::{fee_round_up, spread_ok};
+use crate::state::Position;
 use anchor_lang::prelude::*;
 
 #[derive(AnchorSerialize, AnchorDeserialize, Clone, Copy, PartialEq, Eq, Debug, InitSpace)]
@@ -73,7 +76,130 @@ impl Market {
     }
 }
 
+/// What a trade cost or paid, in USDC base units.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Fill {
+    /// LMSR cost (buy) or return (sell), before the fee.
+    pub amount: u64,
+    /// Fee, rounded up.
+    pub fee: u64,
+    /// Buy: `amount + fee` paid. Sell: `amount - fee` received.
+    pub total: u64,
+}
+
 impl Market {
+    // `%` rather than `is_multiple_of`: the SBF toolchain's Rust can be older than the host's.
+    #[allow(clippy::manual_is_multiple_of)]
+    fn check_trade(
+        &self,
+        pos: &Position,
+        suspect: u8,
+        shares: u64,
+        now: i64,
+    ) -> std::result::Result<(), LineupError> {
+        self.can_trade(now)?;
+        if pos.round != self.round {
+            return Err(LineupError::WrongRound);
+        }
+        if now >= pos.end_ts {
+            return Err(LineupError::TradingClosed);
+        }
+        if (suspect as usize) >= NUM_SUSPECTS {
+            return Err(LineupError::BadCulprit);
+        }
+        if shares < self.min_trade || shares > self.max_trade || shares % SHARE_UNIT != 0 {
+            return Err(LineupError::BadTradeSize);
+        }
+        Ok(())
+    }
+
+    /// Buys `shares` of `suspect` for the position. Fails if the all-in price exceeds `max_cost`.
+    /// Moves value between the position's cash and the market's `collected` and `fees` (invariant I1).
+    pub fn buy(
+        &mut self,
+        pos: &mut Position,
+        suspect: u8,
+        shares: u64,
+        max_cost: u64,
+        now: i64,
+    ) -> std::result::Result<Fill, LineupError> {
+        self.check_trade(pos, suspect, shares, now)?;
+        let i = suspect as usize;
+        let mut q2 = self.q;
+        q2[i] = q2[i].checked_add(shares).ok_or(LineupError::Overflow)?;
+        if !spread_ok(&q2, self.b_usdc) {
+            return Err(LineupError::SpreadTooWide);
+        }
+        let amount = lmsr::buy_cost(&self.q, self.b_usdc, i, shares)?;
+        let fee = fee_round_up(amount, self.fee_bps).ok_or(LineupError::Overflow)?;
+        let total = amount.checked_add(fee).ok_or(LineupError::Overflow)?;
+        if total > max_cost {
+            return Err(LineupError::Slippage);
+        }
+        if total > pos.cash {
+            return Err(LineupError::InsufficientFunds);
+        }
+
+        pos.cash -= total;
+        pos.shares[i] += shares;
+        pos.cost[i] = pos.cost[i]
+            .checked_add(total)
+            .ok_or(LineupError::Overflow)?;
+        if pos.first_buy_t[i] == NEVER {
+            pos.first_buy_t[i] = u32::try_from(now - self.start_ts).unwrap_or(NEVER - 1);
+        }
+        pos.trades = pos.trades.saturating_add(1);
+        self.q = q2;
+        self.collected = self
+            .collected
+            .checked_add(amount)
+            .ok_or(LineupError::Overflow)?;
+        self.fees = self.fees.checked_add(fee).ok_or(LineupError::Overflow)?;
+        self.trades = self.trades.saturating_add(1);
+        Ok(Fill { amount, fee, total })
+    }
+
+    /// Sells `shares` of `suspect` from the position. Fails if the player would receive less than `min_return`.
+    pub fn sell(
+        &mut self,
+        pos: &mut Position,
+        suspect: u8,
+        shares: u64,
+        min_return: u64,
+        now: i64,
+    ) -> std::result::Result<Fill, LineupError> {
+        self.check_trade(pos, suspect, shares, now)?;
+        let i = suspect as usize;
+        if pos.shares[i] < shares {
+            return Err(LineupError::InsufficientFunds);
+        }
+        let amount = lmsr::sell_return(&self.q, self.b_usdc, i, shares)?;
+        let fee = fee_round_up(amount, self.fee_bps)
+            .ok_or(LineupError::Overflow)?
+            .min(amount);
+        let total = amount - fee;
+        if total < min_return {
+            return Err(LineupError::Slippage);
+        }
+
+        // Average-cost basis: remove the proportional part, rounding down.
+        let removed =
+            (u128::from(pos.cost[i]) * u128::from(shares) / u128::from(pos.shares[i])) as u64;
+        pos.cash = pos.cash.checked_add(total).ok_or(LineupError::Overflow)?;
+        pos.cost[i] -= removed;
+        pos.shares[i] -= shares;
+        pos.trades = pos.trades.saturating_add(1);
+        self.q[i] -= shares;
+        // collected >= exact pool at all times (buys round up, sells round down), so this cannot underflow.
+        self.collected = self
+            .collected
+            .checked_sub(amount)
+            .ok_or(LineupError::SolvencyViolation)?;
+        self.fees = self.fees.checked_add(fee).ok_or(LineupError::Overflow)?;
+        self.trades = self.trades.saturating_add(1);
+        Ok(Fill { amount, fee, total })
+    }
+
     /// Publishes clue `index` if it is due, in order, and its text matches the sealed hash.
     /// Sets the post-clue trading pause in the same step, so a bot cannot trade on the clue first.
     pub fn release_clue(
@@ -325,5 +451,308 @@ mod tests {
             "200 bytes is the limit"
         );
         assert_eq!(m.clue(0).unwrap().len(), MAX_CLUE_BYTES);
+    }
+
+    // ---- buy / sell
+
+    use crate::math::seed_amount;
+
+    const U: u64 = SHARE_UNIT;
+
+    fn funded(deposit: u64) -> (Market, Position) {
+        let m = market();
+        let p = Position::new(m.round, Pubkey::new_unique(), m.end_ts, deposit, 0);
+        (m, p)
+    }
+
+    #[test]
+    fn a_buy_charges_the_quote_plus_fee_and_conserves_value() {
+        let (mut m, mut p) = funded(100 * U);
+        let f = m.buy(&mut p, 1, 50 * U, u64::MAX, 1_100).unwrap();
+        assert_eq!(f.amount, 15_029_783); // phase 1 example 1
+        assert_eq!(f.fee, 150_298); // 1%, rounded up
+        assert_eq!(f.total, f.amount + f.fee);
+        assert_eq!(p.cash, 100 * U - f.total);
+        assert_eq!((p.shares[1], p.cost[1], m.q[1]), (50 * U, f.total, 50 * U));
+        assert_eq!(
+            (m.collected, m.fees, m.trades, p.trades),
+            (f.amount, f.fee, 1, 1)
+        );
+        assert_eq!(p.first_buy_t[1], 100, "100 s after open");
+        assert_eq!(
+            p.cash + m.collected + m.fees,
+            100 * U,
+            "I1: deposit = cash + collected + fees"
+        );
+    }
+
+    #[test]
+    fn slippage_limits_hold_exactly_and_failed_trades_change_nothing() {
+        let (mut m, mut p) = funded(100 * U);
+        let (m0, p0) = (m.q, p.cash);
+        assert_eq!(
+            m.buy(&mut p, 1, 50 * U, 15_180_080, 1_100),
+            Err(LineupError::Slippage),
+            "one unit under the all-in price"
+        );
+        assert_eq!((m.q, p.cash, m.collected, m.fees), (m0, p0, 0, 0));
+        assert!(
+            m.buy(&mut p, 1, 50 * U, 15_180_081, 1_100).is_ok(),
+            "exactly the all-in price passes"
+        );
+        // sell: demanding more than the player would receive fails
+        let (q_before, cash_before) = (m.q, p.cash);
+        assert_eq!(
+            m.sell(&mut p, 1, 50 * U, u64::MAX, 1_100),
+            Err(LineupError::Slippage)
+        );
+        assert_eq!((m.q, p.cash), (q_before, cash_before));
+        assert!(m.sell(&mut p, 1, 50 * U, 0, 1_100).is_ok());
+    }
+
+    #[test]
+    fn a_player_cannot_spend_more_than_their_cash_or_sell_what_they_do_not_hold() {
+        let (mut m, mut p) = funded(10 * U);
+        assert_eq!(
+            m.buy(&mut p, 0, 100 * U, u64::MAX, 1_100),
+            Err(LineupError::InsufficientFunds)
+        );
+        assert_eq!(p.cash, 10 * U);
+        assert_eq!(
+            m.sell(&mut p, 0, U, 0, 1_100),
+            Err(LineupError::InsufficientFunds)
+        );
+        m.buy(&mut p, 0, 10 * U, u64::MAX, 1_100).unwrap();
+        assert_eq!(
+            m.sell(&mut p, 0, 11 * U, 0, 1_100),
+            Err(LineupError::InsufficientFunds)
+        );
+        assert_eq!(
+            m.sell(&mut p, 1, U, 0, 1_100),
+            Err(LineupError::InsufficientFunds),
+            "holds none of suspect 1"
+        );
+    }
+
+    #[test]
+    fn trade_sizes_are_whole_shares_within_the_limits() {
+        let (mut m, mut p) = funded(1_000 * U);
+        for bad in [0, 1, U - 1, U + 1, 500_000, 101 * U, 100 * U + 1, u64::MAX] {
+            assert_eq!(
+                m.buy(&mut p, 0, bad, u64::MAX, 1_100),
+                Err(LineupError::BadTradeSize),
+                "{bad}"
+            );
+        }
+        assert!(m.buy(&mut p, 0, U, u64::MAX, 1_100).is_ok(), "minimum");
+        assert!(
+            m.buy(&mut p, 0, 100 * U, u64::MAX, 1_100).is_ok(),
+            "maximum"
+        );
+        assert_eq!(
+            m.buy(&mut p, 4, U, u64::MAX, 1_100),
+            Err(LineupError::BadCulprit),
+            "no such suspect"
+        );
+    }
+
+    #[test]
+    fn trading_respects_the_pause_the_window_and_the_position() {
+        let (mut m, mut p) = funded(100 * U);
+        m.pause_until = 1_035;
+        assert_eq!(
+            m.buy(&mut p, 0, U, u64::MAX, 1_034),
+            Err(LineupError::TradingPaused)
+        );
+        assert_eq!(
+            m.sell(&mut p, 0, U, 0, 1_034),
+            Err(LineupError::TradingPaused)
+        );
+        assert!(m.buy(&mut p, 0, U, u64::MAX, 1_035).is_ok());
+        assert_eq!(
+            m.buy(&mut p, 0, U, u64::MAX, 999),
+            Err(LineupError::TradingClosed),
+            "before open"
+        );
+        assert_eq!(
+            m.buy(&mut p, 0, U, u64::MAX, 1_240),
+            Err(LineupError::TradingClosed),
+            "at close"
+        );
+        let mut other = Position::new(
+            Pubkey::new_unique(),
+            Pubkey::new_unique(),
+            m.end_ts,
+            100 * U,
+            0,
+        );
+        assert_eq!(
+            m.buy(&mut other, 0, U, u64::MAX, 1_100),
+            Err(LineupError::WrongRound),
+            "position of another round"
+        );
+        let mut short = Position::new(m.round, Pubkey::new_unique(), 1_100, 100 * U, 0);
+        assert_eq!(
+            m.buy(&mut short, 0, U, u64::MAX, 1_100),
+            Err(LineupError::TradingClosed),
+            "position window over"
+        );
+        m.state = MarketState::Closed;
+        assert_eq!(
+            m.buy(&mut p, 0, U, u64::MAX, 1_100),
+            Err(LineupError::TradingClosed)
+        );
+    }
+
+    #[test]
+    fn buying_then_selling_the_same_shares_costs_fees_and_returns_the_basis() {
+        let (mut m, mut p) = funded(100 * U);
+        let buy = m.buy(&mut p, 2, 20 * U, u64::MAX, 1_100).unwrap();
+        let sell = m.sell(&mut p, 2, 20 * U, 0, 1_100).unwrap();
+        assert!(
+            sell.total < buy.total,
+            "fees and rounding only ever cost the trader"
+        );
+        assert_eq!((p.shares[2], p.cost[2], m.q[2]), (0, 0, 0));
+        assert_eq!(p.cash + m.collected + m.fees, 100 * U);
+        assert!(
+            m.collected <= 1,
+            "pool is back to (almost) zero: {}",
+            m.collected
+        );
+    }
+
+    #[test]
+    fn a_partial_sell_removes_a_proportional_part_of_the_cost_basis() {
+        let (mut m, mut p) = funded(100 * U);
+        let buy = m.buy(&mut p, 0, 40 * U, u64::MAX, 1_100).unwrap();
+        m.sell(&mut p, 0, 10 * U, 0, 1_100).unwrap();
+        assert_eq!(p.shares[0], 30 * U);
+        assert_eq!(
+            p.cost[0],
+            buy.total - buy.total / 4,
+            "a quarter of the basis left with a quarter of the shares"
+        );
+    }
+
+    #[test]
+    fn buys_stop_at_the_spread_limit() {
+        let mut m = market();
+        let mut p = Position::new(m.round, Pubkey::new_unique(), m.end_ts, u64::MAX / 4, 0);
+        let mut last = Ok(Fill {
+            amount: 0,
+            fee: 0,
+            total: 0,
+        });
+        for _ in 0..200 {
+            last = m.buy(&mut p, 3, 100 * U, u64::MAX, 1_100);
+            if last.is_err() {
+                break;
+            }
+        }
+        assert_eq!(last, Err(LineupError::SpreadTooWide));
+        assert!(m.q[3] <= 20 * m.b_usdc, "stopped within 20 b: {}", m.q[3]);
+        assert!(m.q[3] >= 19 * m.b_usdc, "but only just: {}", m.q[3]);
+    }
+
+    /// Done criterion: random trades by many players never leave the vault short.
+    /// For every possible winner w, the vault must cover every player's cash plus the winning shares:
+    ///     sum(cash) + q[w] <= seed + total_deposited - fees        (invariants I1, I3, I4)
+    #[test]
+    fn ten_thousand_random_trades_per_liquidity_level_never_make_the_vault_insolvent() {
+        const PLAYERS: usize = 50;
+        const DEPOSIT: u64 = 500 * U;
+        let mut s = 0x9e37_79b9_7f4a_7c15u64;
+        let mut next = move || {
+            s ^= s << 13;
+            s ^= s >> 7;
+            s ^= s << 17;
+            s
+        };
+        for b_usdc in [50 * U, 100 * U, 200 * U, 1_000 * U] {
+            let mut m = market();
+            m.b_usdc = b_usdc;
+            let seed = seed_amount(b_usdc).unwrap();
+            let total_deposited = DEPOSIT * PLAYERS as u64;
+            let mut players: Vec<Position> = (0..PLAYERS)
+                .map(|_| Position::new(m.round, Pubkey::new_unique(), m.end_ts, DEPOSIT, 0))
+                .collect();
+            let mut favourite = 0usize;
+            let (mut ok, mut rejected, mut max_spread) = (0u32, 0u32, 0u64);
+
+            while ok < 10_000 {
+                assert!(
+                    ok + rejected < 400_000,
+                    "simulation is not making progress (b={b_usdc})"
+                );
+                if next() % 500 == 0 {
+                    favourite = (next() % 4) as usize;
+                }
+                let p = &mut players[(next() % PLAYERS as u64) as usize];
+                let i = if next() % 100 < 55 {
+                    favourite
+                } else {
+                    (next() % 4) as usize
+                };
+                let shares = if next() % 100 < 15 {
+                    80 + next() % 21
+                } else {
+                    1 + next() % 30
+                } * U;
+                let res = if next() % 100 < 66 {
+                    m.buy(p, i as u8, shares, u64::MAX, 1_100)
+                } else {
+                    m.sell(p, i as u8, shares, 0, 1_100)
+                };
+                if res.is_err() {
+                    rejected += 1;
+                    continue;
+                }
+                ok += 1;
+
+                let cash: u64 = players.iter().map(|p| p.cash).sum();
+                let vault_after_fees = seed + total_deposited - m.fees;
+                // I1: value is conserved.
+                assert_eq!(
+                    cash + m.collected + m.fees,
+                    total_deposited,
+                    "conservation after trade {ok} (b={b_usdc})"
+                );
+                for w in 0..NUM_SUSPECTS {
+                    // I3: the LMSR solvency bound.
+                    assert!(
+                        m.q[w] <= seed + m.collected,
+                        "I3 broken for winner {w} after trade {ok} (b={b_usdc})"
+                    );
+                    // I4: the vault covers every player's cash plus the winning shares.
+                    assert!(
+                        cash + m.q[w] <= vault_after_fees,
+                        "insolvent for winner {w} after trade {ok} (b={b_usdc})"
+                    );
+                }
+                let held: Vec<u64> = (0..NUM_SUSPECTS)
+                    .map(|w| players.iter().map(|p| p.shares[w]).sum())
+                    .collect();
+                assert_eq!(
+                    held,
+                    m.q.to_vec(),
+                    "players hold exactly the outstanding shares"
+                );
+                max_spread = max_spread.max(m.q.iter().max().unwrap() - m.q.iter().min().unwrap());
+            }
+            eprintln!(
+                "b={} USDC: 10000 trades ok, {rejected} rejected, widest spread {:.1} b",
+                b_usdc / U,
+                max_spread as f64 / b_usdc as f64
+            );
+            assert!(
+                rejected > 0,
+                "the run should have hit some limits (b={b_usdc})"
+            );
+            assert!(
+                max_spread > 5 * b_usdc,
+                "the run should stress wide spreads (b={b_usdc})"
+            );
+        }
     }
 }

@@ -49,4 +49,6 @@ pub enum LineupError {
     BadCulprit,
     #[msg("Case already revealed")]
     CaseAlreadyRevealed,
+    #[msg("Round start time is in the past")]
+    StartInPast,
 }

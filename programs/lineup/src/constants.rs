@@ -27,3 +27,5 @@ pub const LN4_E15_CEIL: u128 = 1_386_294_361_119_891;
 
 #[constant]
 pub const USDC_UNIT: u64 = 1_000_000;
+/// One whole share in base units. Trades are whole shares (phase 1: the minimum trade is also the increment).
+pub const SHARE_UNIT: u64 = 1_000_000;

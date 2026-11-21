@@ -1,39 +1,16 @@
-//! Runs the compiled program (target/deploy/lineup.so) in LiteSVM and attacks the commit-reveal flow.
-//!
-//! Needs `anchor build` first. A missing .so is a failure, not a skip, so a green run always means
-//! the real program was exercised. CI (which has no Solana toolchain yet) sets LINEUP_SKIP_SBF_TESTS=1.
+mod common;
 
-use anchor_lang::{
-    prelude::Pubkey, AccountDeserialize, AccountSerialize, InstructionData, ToAccountMetas,
-};
+use anchor_lang::{prelude::Pubkey, InstructionData, ToAccountMetas};
+use common::*;
 use lineup::{
     commit::{case_id_from_str, clue_commit, culprit_commit},
     constants::*,
     error::LineupError,
-    instructions::ConfigArgs,
     state::*,
 };
-use litesvm::LiteSVM;
 use solana_account::Account;
-use solana_address::Address;
-use solana_clock::Clock;
-use solana_instruction::{AccountMeta, Instruction};
 use solana_keypair::Keypair;
-use solana_message::Message;
 use solana_signer::Signer;
-use solana_transaction::Transaction;
-
-const SO: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../target/deploy/lineup.so");
-
-fn addr(p: &Pubkey) -> Address {
-    Address::new_from_array(p.to_bytes())
-}
-fn pk(a: &Address) -> Pubkey {
-    Pubkey::new_from_array(a.to_bytes())
-}
-fn code(e: LineupError) -> u32 {
-    6000 + e as u32
-}
 
 const CASE_ID_STR: &str = "lineup-001";
 const CULPRIT: u8 = 2;
@@ -52,106 +29,7 @@ fn clue_salt(i: usize) -> [u8; 32] {
     [0xA0 + i as u8; 32]
 }
 
-struct Env {
-    svm: LiteSVM,
-    admin: Keypair,
-    config: Pubkey,
-    case_id: [u8; 16],
-    last_cu: u64,
-}
-
 impl Env {
-    fn new() -> Option<Env> {
-        if !std::path::Path::new(SO).exists() {
-            if std::env::var("LINEUP_SKIP_SBF_TESTS").is_ok() {
-                eprintln!("skipping: {SO} not built (LINEUP_SKIP_SBF_TESTS is set)");
-                return None;
-            }
-            panic!("{SO} not found. Run `anchor build` first (or set LINEUP_SKIP_SBF_TESTS=1).");
-        }
-        let mut svm = LiteSVM::new();
-        svm.add_program_from_file(addr(&lineup::ID), SO).unwrap();
-        let admin = Keypair::new();
-        svm.airdrop(&admin.pubkey(), 10_000_000_000).unwrap();
-        let (config, _) = Pubkey::find_program_address(&[CONFIG_SEED], &lineup::ID);
-        Some(Env {
-            svm,
-            admin,
-            config,
-            case_id: case_id_from_str(CASE_ID_STR),
-            last_cu: 0,
-        })
-    }
-
-    fn send(&mut self, ix: Instruction, signers: &[&Keypair]) -> Result<(), u32> {
-        self.svm.expire_blockhash();
-        let payer = signers[0];
-        let msg = Message::new(&[ix], Some(&payer.pubkey()));
-        let tx = Transaction::new(signers, msg, self.svm.latest_blockhash());
-        match self.svm.send_transaction(tx) {
-            Ok(meta) => {
-                self.last_cu = meta.compute_units_consumed;
-                Ok(())
-            }
-            Err(f) => {
-                let s = format!("{:?}", f.err);
-                // e.g. InstructionError(0, Custom(6013))
-                let c = s
-                    .split("Custom(")
-                    .nth(1)
-                    .and_then(|r| r.split(')').next())
-                    .and_then(|n| n.parse().ok());
-                Err(c.unwrap_or_else(|| panic!("unexpected failure: {s}\nlogs: {:?}", f.meta.logs)))
-            }
-        }
-    }
-
-    fn ix(data: Vec<u8>, metas: Vec<anchor_lang::prelude::AccountMeta>) -> Instruction {
-        Instruction {
-            program_id: addr(&lineup::ID),
-            accounts: metas
-                .into_iter()
-                .map(|m| AccountMeta {
-                    pubkey: addr(&m.pubkey),
-                    is_signer: m.is_signer,
-                    is_writable: m.is_writable,
-                })
-                .collect(),
-            data,
-        }
-    }
-
-    fn args() -> ConfigArgs {
-        ConfigArgs {
-            treasury: Pubkey::new_unique(),
-            usdc_mint: Pubkey::new_unique(),
-            er_validator: Pubkey::new_unique(),
-            b_usdc: 100_000_000,
-            fee_bps: 100,
-            min_trade: 1_000_000,
-            max_trade: 100_000_000,
-            min_deposit: 1_000_000,
-            max_deposit: 500_000_000,
-            clue_pause_secs: 5,
-            clue_interval_secs: 30,
-            round_len_secs: 240,
-            reveal_timeout_secs: 600,
-            claim_window_secs: 604_800,
-        }
-    }
-
-    fn init_config(&mut self, args: ConfigArgs) -> Result<(), u32> {
-        let metas = lineup::accounts::InitializeConfig {
-            admin: pk(&self.admin.pubkey()),
-            config: self.config,
-            system_program: anchor_lang::system_program::ID,
-        }
-        .to_account_metas(None);
-        let ix = Self::ix(lineup::instruction::InitializeConfig { args }.data(), metas);
-        let admin = self.admin.insecure_clone();
-        self.send(ix, &[&admin])
-    }
-
     fn sealed() -> (lineup::commit::Hash32, [lineup::commit::Hash32; CLUE_COUNT]) {
         let id = case_id_from_str(CASE_ID_STR);
         let clues =
@@ -170,7 +48,7 @@ impl Env {
         clues: [[u8; 32]; CLUE_COUNT],
     ) -> Result<(), u32> {
         let metas = lineup::accounts::CreateCase {
-            admin: pk(&signer.pubkey()),
+            admin: common::pk(&signer.pubkey()),
             config: self.config,
             case: self.case_pda(),
             system_program: anchor_lang::system_program::ID,
@@ -188,38 +66,10 @@ impl Env {
         self.send(ix, &[signer])
     }
 
-    fn read<T: AccountDeserialize>(&self, key: &Pubkey) -> T {
-        let a = self.svm.get_account(&addr(key)).expect("account exists");
-        T::try_deserialize(&mut &a.data[..]).unwrap()
-    }
-
-    fn write<T: AccountSerialize>(&mut self, key: &Pubkey, value: &T) {
-        let mut data = Vec::new();
-        value.try_serialize(&mut data).unwrap();
-        self.svm
-            .set_account(
-                addr(key),
-                Account {
-                    lamports: 10_000_000,
-                    data,
-                    owner: addr(&lineup::ID),
-                    executable: false,
-                    rent_epoch: 0,
-                },
-            )
-            .unwrap();
-    }
-
-    fn set_time(&mut self, unix_timestamp: i64) {
-        let mut c: Clock = self.svm.get_sysvar();
-        c.unix_timestamp = unix_timestamp;
-        self.svm.set_sysvar(&c);
-    }
-
     /// A sealed case that is assigned to a Closed round, ready to reveal.
     fn closed_round(&mut self, case_assigned: bool) -> (Pubkey, Pubkey) {
         let (cc, clues) = Self::sealed();
-        let admin = self.admin.insecure_clone();
+        let admin = self.admin_key();
         self.create_case_with(&admin, cc, clues).unwrap();
         let case_key = self.case_pda();
         let round_id = 7u64;
@@ -270,7 +120,7 @@ impl Env {
         }
         .to_account_metas(None);
         let ix = Self::ix(lineup::instruction::Reveal { culprit, salt }.data(), metas);
-        let admin = self.admin.insecure_clone(); // anyone can call; the admin key is only the fee payer here
+        let admin = self.admin_key(); // anyone can call; the admin key is only the fee payer here
         self.send(ix, &[&admin])
     }
 }

@@ -26,6 +26,7 @@ impl ConfigArgs {
     pub fn validate(&self) -> std::result::Result<(), LineupError> {
         let last_clue_at = (CLUE_COUNT as u64 - 1) * self.clue_interval_secs as u64;
         let ok = self.b_usdc > 0
+            && self.b_usdc <= crate::lmsr::MAX_B
             && self.fee_bps <= 1_000 // at most 10%
             && self.min_trade >= 1
             && self.min_trade <= self.max_trade
@@ -115,6 +116,7 @@ mod tests {
     fn unsafe_or_unplayable_values_are_rejected() {
         let bad: Vec<fn(&mut ConfigArgs)> = vec![
             |a| a.b_usdc = 0,
+            |a| a.b_usdc = crate::lmsr::MAX_B + 1,
             |a| a.fee_bps = 1_001,
             |a| a.min_trade = 0,
             |a| a.min_trade = a.max_trade + 1,

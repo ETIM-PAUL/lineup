@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { cost, prices, quoteBuy, quoteSell } from './lmsr';
 
@@ -34,5 +36,32 @@ describe('LMSR reference model', () => {
   });
   it('handles large q without overflow', () => {
     expect(Number.isFinite(cost([0, 100_000, 0, 0], b))).toBe(true);
+  });
+});
+
+// The UI quotes costs with this float model; the program charges with fixed-point math. Both are checked
+// against the same 60-digit Python reference (docs/phase-07), so a previewed price is the charged price
+// to well under a thousandth of a cent.
+describe('float model vs the 60-digit reference (10,000 trades)', () => {
+  const vectors = JSON.parse(
+    readFileSync(resolve(__dirname, '../test-vectors/lmsr.json'), 'utf8'),
+  ) as { sequences: { b: number; trades: [number, number, number, number][] }[] };
+
+  it('previews every reference trade to within 0.000001 USDC', () => {
+    let count = 0;
+    let worst = 0;
+    for (const seq of vectors.sequences) {
+      const b = seq.b / 1e6;
+      let q = [0, 0, 0, 0];
+      for (const [i, side, shares, exactE6] of seq.trades) {
+        const quote = side === 0 ? quoteBuy(q, b, i, shares, 0) : quoteSell(q, b, i, shares, 0);
+        const exact = exactE6 / 1e12; // base units x 1e6 -> whole USDC
+        worst = Math.max(worst, Math.abs(quote.amount - exact));
+        q = q.map((x, j) => (j === i ? x + (side === 0 ? shares : -shares) : x));
+        count++;
+      }
+    }
+    expect(count).toBe(10_000);
+    expect(worst).toBeLessThan(1e-6);
   });
 });
