@@ -7,6 +7,7 @@
     "typecheck": "tsc -p tsconfig.json",
     "devnet-setup": "tsx src/setup-devnet.ts",
     "hello": "tsx src/hello-world.ts",
+    "round": "tsx src/round.ts",
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {

@@ -419,9 +419,10 @@ impl Env {
     ) -> Result<(), u32> {
         let owner = pk(&kp.pubkey());
         let metas = lineup::accounts::Trade {
-            owner,
+            signer: owner,
             market: Self::market_pda(&round),
             position: Self::position_pda(&round, &owner),
+            session_token: None,
         }
         .to_account_metas(None);
         let data = if buy {

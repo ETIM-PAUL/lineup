@@ -48,6 +48,51 @@ pub struct Market {
 }
 
 impl Market {
+    /// Fills a freshly created Market in place (a 2 KB value built on the stack would overflow the
+    /// 4 KB BPF frame). Everything an ER trade needs is copied from Config, Round and Case here.
+    #[allow(clippy::too_many_arguments)]
+    pub fn init_from(
+        &mut self,
+        round: Pubkey,
+        case_id: [u8; 16],
+        clue_commits: &[[u8; 32]; CLUE_COUNT],
+        cfg: &crate::state::Config,
+        start_ts: i64,
+        end_ts: i64,
+        bump: u8,
+    ) {
+        self.round = round;
+        self.case_id = case_id;
+        self.state = MarketState::Trading;
+        self.b_usdc = cfg.b_usdc;
+        self.fee_bps = cfg.fee_bps;
+        self.min_trade = cfg.min_trade;
+        self.max_trade = cfg.max_trade;
+        self.clue_pause_secs = cfg.clue_pause_secs;
+        self.clue_interval_secs = cfg.clue_interval_secs;
+        self.start_ts = start_ts;
+        self.end_ts = end_ts;
+        self.pause_until = 0;
+        self.q = [0; NUM_SUSPECTS];
+        self.collected = 0;
+        self.fees = 0;
+        self.next_clue = 0;
+        self.clue_commits = *clue_commits;
+        self.clue_len = [0; CLUE_COUNT];
+        self.clue_text = [[0; MAX_CLUE_BYTES]; CLUE_COUNT];
+        self.trades = 0;
+        self.bump = bump;
+    }
+
+    /// Stops trading for good. Only once the round has ended, and only once.
+    pub fn stop_trading(&mut self, now: i64) -> std::result::Result<(), crate::error::LineupError> {
+        if self.state != MarketState::Trading || now < self.end_ts {
+            return Err(crate::error::LineupError::InvalidState);
+        }
+        self.state = MarketState::Closed;
+        Ok(())
+    }
+
     /// Trading rules: Trading state, inside `[start, end)`, and not in a post-clue pause.
     pub fn can_trade(&self, now: i64) -> std::result::Result<(), crate::error::LineupError> {
         use crate::error::LineupError::*;
@@ -754,5 +799,60 @@ mod tests {
                 "the run should stress wide spreads (b={b_usdc})"
             );
         }
+    }
+
+    // ---- Phase 9: init and stop_trading
+
+    #[test]
+    fn stop_trading_only_after_the_end_and_only_once() {
+        let mut m = market();
+        assert_eq!(m.stop_trading(1_239), Err(LineupError::InvalidState));
+        assert_eq!(m.state, MarketState::Trading);
+        assert_eq!(m.stop_trading(1_240), Ok(()));
+        assert_eq!(m.state, MarketState::Closed);
+        assert_eq!(m.stop_trading(2_000), Err(LineupError::InvalidState));
+        assert_eq!(m.can_trade(1_100), Err(LineupError::TradingClosed));
+    }
+
+    #[test]
+    fn init_from_copies_the_config_and_the_sealed_clues() {
+        let cfg = crate::state::Config {
+            admin: Pubkey::default(),
+            treasury: Pubkey::default(),
+            usdc_mint: Pubkey::default(),
+            er_validator: Pubkey::default(),
+            b_usdc: 123_000_000,
+            fee_bps: 77,
+            min_trade: 1_000_000,
+            max_trade: 50_000_000,
+            min_deposit: 0,
+            max_deposit: 0,
+            round_len_secs: 240,
+            clue_interval_secs: 30,
+            clue_pause_secs: 5,
+            reveal_timeout_secs: 600,
+            claim_window_secs: 0,
+            paused: false,
+            next_round_id: 0,
+            bump: 0,
+        };
+        let mut m = market();
+        m.q = [9; NUM_SUSPECTS];
+        m.collected = 5;
+        m.trades = 3;
+        m.state = MarketState::Closed;
+        let round = Pubkey::new_unique();
+        let clues = [[7u8; 32]; CLUE_COUNT];
+        m.init_from(round, [4; 16], &clues, &cfg, 10, 250, 254);
+        assert_eq!((m.round, m.case_id, m.bump), (round, [4; 16], 254));
+        assert_eq!(
+            (m.b_usdc, m.fee_bps, m.max_trade),
+            (123_000_000, 77, 50_000_000)
+        );
+        assert_eq!((m.start_ts, m.end_ts), (10, 250));
+        assert_eq!(m.state, MarketState::Trading);
+        assert_eq!((m.q, m.collected, m.fees, m.trades), ([0; 4], 0, 0, 0));
+        assert_eq!(m.clue_commits, clues);
+        assert_eq!(m.next_clue, 0);
     }
 }

@@ -263,11 +263,12 @@ fn only_the_owner_can_trade_a_position_and_the_market_rules_apply_on_the_program
     let (mallory, _) = e.player(&w, 0);
     let alice = pk(&kps[0].pubkey());
 
-    // Mallory signs but points at Alice's position: the seeds do not match her key.
+    // Mallory signs but points at Alice's position: she is neither the owner nor a session signer.
     let metas = lineup::accounts::Trade {
-        owner: pk(&mallory.pubkey()),
+        signer: pk(&mallory.pubkey()),
         market: Env::market_pda(&round),
         position: Env::position_pda(&round, &alice),
+        session_token: None,
     }
     .to_account_metas(None);
     let ix = Env::ix(
@@ -279,7 +280,10 @@ fn only_the_owner_can_trade_a_position_and_the_market_rules_apply_on_the_program
         .data(),
         metas,
     );
-    assert_eq!(e.send(ix, &[&mallory]), Err(2006), "ConstraintSeeds");
+    assert_eq!(
+        e.send(ix, &[&mallory]),
+        Err(code(LineupError::Unauthorized))
+    );
     // Mallory with her own (nonexistent) position.
     assert_eq!(
         e.trade(round, &mallory, true, 0, U, u64::MAX),

@@ -1,3 +1,4 @@
+use crate::constants::NUM_SUSPECTS;
 use anchor_lang::prelude::*;
 
 #[event]
@@ -73,4 +74,20 @@ pub struct FeesCollected {
 pub struct Swept {
     pub round: Pubkey,
     pub amount: u64,
+}
+
+#[event]
+pub struct RoundOpened {
+    pub round: Pubkey,
+    pub case: Pubkey,
+    pub market: Pubkey,
+}
+
+#[event]
+pub struct MarketClosed {
+    pub round: Pubkey,
+    pub q: [u64; NUM_SUSPECTS],
+    pub collected: u64,
+    pub fees: u64,
+    pub trades: u32,
 }

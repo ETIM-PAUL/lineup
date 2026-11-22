@@ -85,6 +85,23 @@ impl Round {
 }
 
 impl Round {
+    /// Scheduled -> Open, binding the case. The round must not have ended.
+    pub fn open(&mut self, case: Pubkey, now: i64) -> std::result::Result<(), LineupError> {
+        if self.state != RoundState::Scheduled || now >= self.end_ts {
+            return Err(LineupError::InvalidState);
+        }
+        self.case = case;
+        self.state = RoundState::Open;
+        Ok(())
+    }
+
+    /// Delegating a player's Position is allowed while the round is Open and trading can still happen.
+    pub fn accepts_delegation(&self, now: i64) -> bool {
+        self.state == RoundState::Open && now < self.end_ts
+    }
+}
+
+impl Round {
     /// Copies the final market state onto the round once the Market is back on Solana and Closed.
     /// Refuses numbers that break conservation (collected + fees can never exceed what was deposited).
     pub fn finalize(&mut self, market: &Market) -> std::result::Result<(), LineupError> {
@@ -245,6 +262,29 @@ impl Round {
 mod tests {
     use super::*;
     use RoundState::*;
+
+    #[test]
+    fn open_binds_the_case_once_and_only_before_the_end() {
+        let case = Pubkey::new_unique();
+        let mut r = round(Scheduled);
+        assert_eq!(r.open(case, 1_240), Err(LineupError::InvalidState));
+        assert_eq!(r.state, Scheduled);
+        assert_eq!(r.open(case, 900), Ok(()));
+        assert_eq!((r.state, r.case), (Open, case));
+        assert_eq!(r.open(case, 900), Err(LineupError::InvalidState));
+        for s in [Closed, Revealed, Refund, Settled] {
+            assert_eq!(round(s).open(case, 900), Err(LineupError::InvalidState));
+        }
+    }
+
+    #[test]
+    fn delegation_is_only_for_an_open_round_that_has_not_ended() {
+        assert!(round(Open).accepts_delegation(1_239));
+        assert!(!round(Open).accepts_delegation(1_240));
+        for s in [Scheduled, Closed, Revealed, Refund, Settled] {
+            assert!(!round(s).accepts_delegation(1_100));
+        }
+    }
 
     fn round(state: RoundState) -> Round {
         Round {

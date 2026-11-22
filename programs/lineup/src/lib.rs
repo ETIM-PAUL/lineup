@@ -121,6 +121,33 @@ pub mod lineup {
         reveal_handler(ctx, culprit, salt)
     }
 
+    // ---- Phase 9: Ephemeral Rollup lifecycle
+
+    /// Admin: bind a sealed case to a Scheduled round and create its Market.
+    pub fn open_round(ctx: Context<OpenRound>) -> Result<()> {
+        open_round_handler(ctx)
+    }
+
+    /// Anyone: delegate the round's Market to the round's ER validator.
+    pub fn delegate_market(ctx: Context<DelegateMarket>) -> Result<()> {
+        delegate_market_handler(ctx)
+    }
+
+    /// Player: delegate your Position to the round's ER validator.
+    pub fn delegate_position(ctx: Context<DelegatePosition>) -> Result<()> {
+        delegate_position_handler(ctx)
+    }
+
+    /// ER: after the round ends, close trading and commit-and-undelegate the Market.
+    pub fn close_market(ctx: Context<CloseMarket>) -> Result<()> {
+        close_market_handler(ctx)
+    }
+
+    /// ER: commit-and-undelegate a Position (owner any time, anyone after the round ends).
+    pub fn undelegate_position(ctx: Context<UndelegatePosition>) -> Result<()> {
+        undelegate_position_handler(ctx)
+    }
+
     // ---- Phase 3 hello-world (replaced by the real round loop in phases 7-10)
 
     /// Create the caller's ping account (count = 0).

@@ -41,6 +41,16 @@ impl Case {
         all.windows(2).all(|w| w[0] != w[1])
     }
 
+    /// Available -> Assigned, binding the case to one round. A case is played once.
+    pub fn assign(&mut self, round: Pubkey) -> std::result::Result<(), LineupError> {
+        if self.status != CaseStatus::Available {
+            return Err(LineupError::InvalidState);
+        }
+        self.status = CaseStatus::Assigned;
+        self.round = round;
+        Ok(())
+    }
+
     /// Checks a reveal against the sealed hash. Does not change state.
     pub fn check_reveal(
         &self,
@@ -81,6 +91,23 @@ mod tests {
             created_at: 0,
             bump: 0,
         }
+    }
+
+    #[test]
+    fn a_case_is_assigned_once() {
+        let mut c = case(CaseStatus::Available);
+        let r = Pubkey::new_unique();
+        assert_eq!(c.assign(r), Ok(()));
+        assert_eq!((c.status, c.round), (CaseStatus::Assigned, r));
+        assert_eq!(
+            c.assign(Pubkey::new_unique()),
+            Err(LineupError::InvalidState)
+        );
+        assert_eq!(c.round, r);
+        assert_eq!(
+            case(CaseStatus::Revealed).assign(r),
+            Err(LineupError::InvalidState)
+        );
     }
 
     #[test]
