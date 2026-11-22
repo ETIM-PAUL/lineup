@@ -1,0 +1,148 @@
+import { brief, clr, ctx, fit, S } from './helpers';
+
+export const batch3 = [
+  // 015 sabotage, medium, culprit 3 (Yusuf, pit mechanic)
+  brief({
+    case_id: 'lineup-015', title: 'The Last Lap', theme: 'sabotage', difficulty: 'medium',
+    setting: 'Santa Rosa Circuit, race-day garage of the Falcone team',
+    crime: { summary: 'Driver Luca Falcone\'s front brake line failed on the final lap. A clean cut was found hidden under the heat shield.', time: 'Between 7:00 and 9:00 a.m.', location: 'Team garage' },
+    suspects: [
+      S('Annika Berg', 'Team engineer', 'I signed off the car at seven. I stand behind every bolt.'),
+      S('Dario Costa', 'Rival team manager', 'I visit this garage for a handshake and a coffee, not a wrench.'),
+      S('Esme Fournier', 'Track marshal', 'My job is flags and fire. I was nowhere near the garages.'),
+      S('Yusuf Karaca', 'Pit mechanic', 'I tighten wheel nuts in six seconds. That is all I do.'),
+    ],
+    culprit: 3,
+    clues: [
+      ctx('The brake line was cut with a fine blade, then taped over so a quick visual check would pass.'),
+      ctx('The car was inspected at 7:00 a.m. and sealed by the scrutineer. The seal was broken at 8:30 a.m. for the pre-race fuel top-up.'),
+      clr('testimony', 'at_marshal_briefing', [2], 'Esme Fournier was in the marshals\' briefing room from 7:00 to 9:00 a.m., with a sign-in sheet for each hour.'),
+      fit('record', 'garage_access_badge', [3, 0, 1], 'Only three passes opened the sealed garage after inspection: the mechanic\'s, the engineer\'s and the rival team manager\'s guest pass.'),
+      clr('record', 'guest_pass_unused', [1], 'Dario Costa\'s guest pass was never swiped and the reception log shows he stayed in the hospitality tent until 9:15 a.m.'),
+      fit('physical', 'tape_matches_roll', [3, 0, 2], 'The tape over the cut matches a roll of silver tape used by the engineer, the mechanic and the marshal for the course radios.'),
+      clr('record', 'telemetry_sign_off', [0], 'Annika Berg was on the pit wall running the sensor checks from 8:15 a.m., with the telemetry log time-stamping each check.'),
+      fit('motive', 'owed_gambling_debt', [3, 1], 'A betting ledger shows large bets against the Falcone car placed by phones belonging to the mechanic and the rival manager.'),
+    ],
+    explanation: 'Esme was in the briefing, Dario never used his pass and Annika was running telemetry. Only Yusuf had access, the matching tape and the bets against the car.',
+  }),
+  // 016 sabotage, easy, culprit 1 (Waldo, broadcast engineer)
+  brief({
+    case_id: 'lineup-016', title: 'Dead Air', theme: 'sabotage', difficulty: 'easy',
+    setting: 'Radio WKLN, the night of the election broadcast',
+    crime: { summary: 'The live election night broadcast went silent for eleven minutes at 9:45 p.m. A relay switch had been tampered with.', time: '9:45 p.m.', location: 'Transmitter room' },
+    suspects: [
+      S('Priya Anand', 'Anchor', 'I was mid-sentence when the lights went out. I did not plan that.'),
+      S('Waldo Nash', 'Broadcast engineer', 'I keep this station on the air. Eleven minutes of silence hurts me most.'),
+      S('Odette Maier', 'Producer', 'I was in the control room counting seconds to the break.'),
+      S('Casper Lund', 'Station owner', 'Every minute of dead air costs me ten thousand in advertising.'),
+    ],
+    culprit: 1,
+    clues: [
+      ctx('A relay switch was flipped to standby and a replacement fuse was seated backwards so the backup transmitter never took over.'),
+      ctx('The transmitter room is on the third floor and needs a key card. Entry is logged by the card reader outside it.'),
+      clr('record', 'on_air_at_the_time', [0], 'Priya Anand was on air in the studio at 9:45 p.m., and the studio microphone log has her voice on every second of the earlier segment.'),
+      clr('testimony', 'in_control_room_camera', [2], 'Odette Maier was on the control-room camera with three technicians from 9:30 to 10:00 p.m.'),
+      fit('record', 'card_swiped_third_floor', [1, 3], 'Only two cards opened the transmitter room that evening: the engineer\'s and the owner\'s master card.'),
+      clr('record', 'owner_abroad', [3], 'Casper Lund was in Lisbon on a video call with investors from 9:00 to 10:30 p.m., and the call log proves it.'),
+      fit('physical', 'fuse_replaced_by_him', [1, 0], 'The backwards fuse bears a smudge of grease that matches a tube used only by the engineer, and the anchor\'s hairspray.'),
+      fit('motive', 'fired_next_week', [1, 2], 'An HR letter dated tomorrow lists the engineer and the producer as being let go after the election.'),
+    ],
+    explanation: 'Priya was on air, Odette on camera and Casper in Lisbon. Only Waldo held the key card, the grease on the fuse and the letter of dismissal.',
+  }),
+  // 017 sabotage, hard, culprit 0 (Ravi, lab technician)
+  brief({
+    case_id: 'lineup-017', title: 'Cold Storage', theme: 'sabotage', difficulty: 'hard',
+    setting: 'Norden Biotech, a research freezer room on a Sunday',
+    crime: { summary: 'A freezer holding ten years of cell samples was switched off for six hours, ruining them. The alarm text never reached the on-call phone.', time: 'Sunday 1:00 a.m. to 7:00 a.m.', location: 'Freezer room B' },
+    suspects: [
+      S('Ravi Menon', 'Lab technician', 'I defrost samples for a living. I would not wreck my own work.'),
+      S('Selene Park', 'Principal scientist', 'Ten years of my data. I am sick about it.'),
+      S('Tobias Engel', 'Facilities manager', 'I look after power, plumbing and the plant room, and that is all I do.'),
+      S('Ursula Vega', 'Competing researcher', 'I visited last week for a seminar. I have not been back.'),
+    ],
+    culprit: 0,
+    clues: [
+      ctx('The freezer was switched off at the wall panel and the audible alarm was muted with a hex key kept in the tool cabinet.'),
+      ctx('Staff badges are logged at the lab door, and a text alarm goes to one on-call phone, which was set to silent that weekend.'),
+      clr('record', 'out_of_town_flight', [1], 'Selene Park was on a Sunday morning flight to Boston, and her boarding scan is time-stamped 6:40 a.m. with an earlier hotel checkout.'),
+      clr('record', 'badge_never_scanned', [3], 'Ursula Vega\'s visitor badge was cancelled on Friday and the door log shows no scan for her over the whole weekend.'),
+      fit('physical', 'knows_hex_key_cabinet', [0, 2], 'Only two people know where the hex key is kept: the lab technician and the facilities manager.'),
+      fit('record', 'badge_scanned_sunday', [0, 2, 3], 'Three badges were scanned at the lab door on Sunday morning: the technician\'s, the facilities manager\'s and a visitor-escort pass.'),
+      fit('physical', 'on_call_phone_access', [0, 2, 1], 'The on-call phone was set to silent from the lab desk, a computer only the technician, the facilities manager and the principal scientist could log in to.'),
+      clr('testimony', 'with_engineer_all_night', [2], 'Tobias Engel was at the plant room with a contractor from 12:30 a.m. to 6:30 a.m. fixing a boiler, with the contractor\'s invoice and photos.'),
+    ],
+    explanation: 'Selene was on a plane and Ursula\'s badge was cancelled. Ravi and Tobias were tied on the hex key and the silenced phone, until Tobias\'s boiler repair proved he was in the plant room. Only Ravi could have done it.',
+  }),
+  // 018 forgery, medium, culprit 2 (Teodora, art dealer)
+  brief({
+    case_id: 'lineup-018', title: 'The Second Signature', theme: 'forgery', difficulty: 'medium',
+    setting: 'Carrow & Finch Auction House, preview day',
+    crime: { summary: 'A drawing attributed to a celebrated master was sold for £900,000 and later exposed as a modern forgery. The provenance letter was fabricated.', time: 'Last month', location: 'Auction house' },
+    suspects: [
+      S('Ambrose Finch', 'Auctioneer', 'I sell what the experts approve. I did not approve this myself.'),
+      S('Benedikt Rau', 'Art historian', 'I wrote the catalogue entry. I trusted the paperwork, which is my own mistake.'),
+      S('Teodora Sarkis', 'Art dealer', 'I bring pictures to auction. Some are better than others.'),
+      S('Willa Prentiss', 'Paper conservator', 'I test paper and ink. I said the drawing was probably later and no one listened.'),
+    ],
+    culprit: 2,
+    clues: [
+      ctx('The drawing was done on genuine eighteenth-century paper, but the ink contains a synthetic dye first sold in the 1980s.'),
+      ctx('The provenance letter is typed on letterhead from a defunct Lisbon gallery and carries a signature that experts call an imitation.'),
+      clr('record', 'flagged_the_dye', [3], 'Willa Prentiss filed a conservation report on the day of the preview warning the ink was modern. The filing is dated and stamped.'),
+      fit('record', 'consigned_the_drawing', [2, 0, 1], 'Only three people signed the consignment documents: the dealer, the auctioneer and the art historian.'),
+      clr('record', 'abroad_during_forgery_week', [1], 'Benedikt Rau was lecturing in Vienna the week the letter was typed, with a conference programme and flight confirmations.'),
+      fit('physical', 'typewriter_in_shop', [2, 0], 'The letter was typed on a machine whose broken \'e\' key matches a typewriter in the dealer\'s shop and one in the auctioneer\'s back office.'),
+      clr('record', 'sale_proceeds_to_charity', [0], 'Ambrose Finch\'s commission on the sale was paid to a children\'s charity and his bank records show no other income from it.'),
+      fit('motive', 'received_the_sale_money', [2], 'The £900,000 was wired within days to a company registered by Teodora Sarkis.'),
+    ],
+    explanation: 'Willa had flagged the dye, Benedikt was in Vienna and Ambrose gave his commission away. Only Teodora owned the typewriter and received the money.',
+  }),
+  // 019 forgery, easy, culprit 3 (Kasimir, notary)
+  brief({
+    case_id: 'lineup-019', title: 'A Letter from Lisbon', theme: 'forgery', difficulty: 'medium',
+    setting: 'The Oakhurst estate, reading of a contested will',
+    crime: { summary: 'A late codicil leaving the family\'s London house to a charity was shown to be forged. The signature and the notary\'s stamp were both faked.', time: 'Three weeks ago', location: 'Notary\'s office' },
+    suspects: [
+      S('Lavinia Oakhurst', 'Widow', 'Harold changed his will many times. That is why I never asked to see it.'),
+      S('Malcolm Oakhurst', 'Nephew', 'I contest the codicil, which is the opposite of forging it.'),
+      S('Nadia Brooks', 'Solicitor', 'I draft documents. I do not sign them for other people.'),
+      S('Kasimir Dole', 'Notary', 'My stamp is on every document I witness. Someone used a copy of it.'),
+    ],
+    culprit: 3,
+    clues: [
+      ctx('The codicil is dated 12 March and carries the notary\'s embossed stamp, but the embossing was made with a rubber copy.'),
+      ctx('Handwriting experts found the signature traced from an earlier genuine letter, using a light box and a fine nib.'),
+      clr('record', 'abroad_in_march', [0], 'Lavinia Oakhurst was on a cruise from 5 to 25 March, and the ship manifest and port stamps show her at sea.'),
+      clr('testimony', 'was_in_court_that_day', [1], 'Malcolm Oakhurst was in court as a witness on 12 March, with a clerk\'s attendance record for the whole day.'),
+      fit('physical', 'light_box_in_office', [2, 3], 'A light box was bought for the notary\'s office and a second one for the solicitor\'s, and only those two offices had one.'),
+      fit('record', 'held_the_stamp_key', [3, 2, 0], 'The notary\'s stamp press is kept in a locked cabinet, with keys held by the notary, the solicitor and the widow.'),
+      clr('record', 'stamped_other_docs_same_day', [2], 'Nadia Brooks\'s office diary shows she was in meetings with clients all of 12 March, each signed in at reception.'),
+      fit('motive', 'owed_back_taxes', [3, 1], 'The tax authority\'s letters show the notary and the nephew both owed large back taxes the codicil would have helped to settle.'),
+    ],
+    explanation: 'Lavinia was on a cruise, Malcolm was in court and Nadia was with clients. Only Kasimir had the stamp press, the light box and the tax debts.',
+  }),
+  // 020 forgery, hard, culprit 1 (Leopold, framer)
+  brief({
+    case_id: 'lineup-020', title: 'The Gilded Ledger', theme: 'forgery', difficulty: 'hard',
+    setting: 'Hollis & Daughters Bank, a century-old private ledger on display',
+    crime: { summary: 'A historic ledger entry proving a family\'s land claim was revealed as forged. The ink, page and binding were all made to look centuries old.', time: 'Over the past year', location: 'Bank archive' },
+    suspects: [
+      S('Marguerite Hollis', 'Archive director', 'I guard every page in this archive. A forgery here is a stain on my name.'),
+      S('Leopold Strand', 'Bookbinder', 'I rebind old volumes. I know exactly what old paper feels like.'),
+      S('Nerys Cadogan', 'Land-claim lawyer', 'My clients benefit from the entry, which is why I want it real.'),
+      S('Osian Pryce', 'Historian', 'I read the ledger last spring. I cannot read a forger\'s mind.'),
+    ],
+    culprit: 1,
+    clues: [
+      ctx('The forged page was inserted into the ledger\'s binding with period-correct thread and a rebound spine, a job that takes trained hands.'),
+      ctx('The ink was brewed from oak gall and iron, a recipe that can be found in antiquarian manuals and in two university libraries.'),
+      clr('record', 'archive_log_clean', [0], 'Marguerite Hollis\'s archive access log shows no private time with the ledger, and a camera covered every minute she was with it.'),
+      clr('record', 'read_under_supervision', [3], 'Osian Pryce read the ledger only once, under supervision, with a librarian taking notes of the visit.'),
+      fit('physical', 'rebinding_skill', [1, 2], 'Only two people in the case have ever rebound a volume: the bookbinder, and the lawyer, who trained as a conservator.'),
+      fit('physical', 'owns_gall_ink_recipe', [1, 2, 0], 'The oak-gall recipe was borrowed from the university library by three people: the bookbinder, the lawyer and the director.'),
+      fit('record', 'paid_for_old_paper', [1, 2], 'Receipts for blank eighteenth-century paper were charged to a card belonging to the bookbinder and a second to the lawyer\'s firm.'),
+      clr('testimony', 'client_files_show_alibi', [2], 'Nerys Cadogan\'s billing records show she was in London on the days the page was inserted, and the bindery log shows the binding was done on those days in Bath.'),
+    ],
+    explanation: 'Marguerite\'s access was always filmed and Osian read the ledger under supervision. Leopold and Nerys were tied on the rebinding skill, the ink recipe and the paper, until the bindery log showed the work was done in Bath while Nerys was in London. Only Leopold could have done it.',
+  }),
+];

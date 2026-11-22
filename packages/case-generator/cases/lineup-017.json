@@ -1,0 +1,167 @@
+{
+  "schema_version": 1,
+  "case_id": "lineup-017",
+  "title": "Cold Storage",
+  "theme": "sabotage",
+  "difficulty": "hard",
+  "setting": "Norden Biotech, a research freezer room on a Sunday",
+  "crime": {
+    "summary": "A freezer holding ten years of cell samples was switched off for six hours, ruining them. The alarm text never reached the on-call phone.",
+    "time": "Sunday 1:00 a.m. to 7:00 a.m.",
+    "location": "Freezer room B"
+  },
+  "suspects": [
+    {
+      "id": 0,
+      "name": "Ravi Menon",
+      "role": "Lab technician",
+      "portrait_prompt": "Noir portrait, lab technician, Ravi Menon, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "I defrost samples for a living. I would not wreck my own work.",
+      "attributes": {
+        "out_of_town_flight": false,
+        "badge_never_scanned": false,
+        "knows_hex_key_cabinet": true,
+        "badge_scanned_sunday": true,
+        "on_call_phone_access": true,
+        "with_engineer_all_night": false
+      }
+    },
+    {
+      "id": 1,
+      "name": "Selene Park",
+      "role": "Principal scientist",
+      "portrait_prompt": "Noir portrait, principal scientist, Selene Park, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "Ten years of my data. I am sick about it.",
+      "attributes": {
+        "out_of_town_flight": true,
+        "badge_never_scanned": false,
+        "knows_hex_key_cabinet": false,
+        "badge_scanned_sunday": false,
+        "on_call_phone_access": true,
+        "with_engineer_all_night": false
+      }
+    },
+    {
+      "id": 2,
+      "name": "Tobias Engel",
+      "role": "Facilities manager",
+      "portrait_prompt": "Noir portrait, facilities manager, Tobias Engel, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "I look after power, plumbing and the plant room, and that is all I do.",
+      "attributes": {
+        "out_of_town_flight": false,
+        "badge_never_scanned": false,
+        "knows_hex_key_cabinet": true,
+        "badge_scanned_sunday": true,
+        "on_call_phone_access": true,
+        "with_engineer_all_night": true
+      }
+    },
+    {
+      "id": 3,
+      "name": "Ursula Vega",
+      "role": "Competing researcher",
+      "portrait_prompt": "Noir portrait, competing researcher, Ursula Vega, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "I visited last week for a seminar. I have not been back.",
+      "attributes": {
+        "out_of_town_flight": false,
+        "badge_never_scanned": true,
+        "knows_hex_key_cabinet": false,
+        "badge_scanned_sunday": true,
+        "on_call_phone_access": false,
+        "with_engineer_all_night": false
+      }
+    }
+  ],
+  "clues": [
+    {
+      "index": 0,
+      "kind": "context",
+      "text": "The freezer was switched off at the wall panel and the audible alarm was muted with a hex key kept in the tool cabinet.",
+      "rule": null
+    },
+    {
+      "index": 1,
+      "kind": "context",
+      "text": "Staff badges are logged at the lab door, and a text alarm goes to one on-call phone, which was set to silent that weekend.",
+      "rule": null
+    },
+    {
+      "index": 2,
+      "kind": "record",
+      "text": "Selene Park was on a Sunday morning flight to Boston, and her boarding scan is time-stamped 6:40 a.m. with an earlier hotel checkout.",
+      "rule": {
+        "attr": "out_of_town_flight",
+        "equals": false
+      }
+    },
+    {
+      "index": 3,
+      "kind": "record",
+      "text": "Ursula Vega's visitor badge was cancelled on Friday and the door log shows no scan for her over the whole weekend.",
+      "rule": {
+        "attr": "badge_never_scanned",
+        "equals": false
+      }
+    },
+    {
+      "index": 4,
+      "kind": "physical",
+      "text": "Only two people know where the hex key is kept: the lab technician and the facilities manager.",
+      "rule": {
+        "attr": "knows_hex_key_cabinet",
+        "equals": true
+      }
+    },
+    {
+      "index": 5,
+      "kind": "record",
+      "text": "Three badges were scanned at the lab door on Sunday morning: the technician's, the facilities manager's and a visitor-escort pass.",
+      "rule": {
+        "attr": "badge_scanned_sunday",
+        "equals": true
+      }
+    },
+    {
+      "index": 6,
+      "kind": "physical",
+      "text": "The on-call phone was set to silent from the lab desk, a computer only the technician, the facilities manager and the principal scientist could log in to.",
+      "rule": {
+        "attr": "on_call_phone_access",
+        "equals": true
+      }
+    },
+    {
+      "index": 7,
+      "kind": "testimony",
+      "text": "Tobias Engel was at the plant room with a contractor from 12:30 a.m. to 6:30 a.m. fixing a boiler, with the contractor's invoice and photos.",
+      "rule": {
+        "attr": "with_engineer_all_night",
+        "equals": false
+      }
+    }
+  ],
+  "culprit": 0,
+  "solution": {
+    "explanation": "Selene was on a plane and Ursula's badge was cancelled. Ravi and Tobias were tied on the hex key and the silenced phone, until Tobias's boiler repair proved he was in the plant room. Only Ravi could have done it.",
+    "clue_notes": [
+      "Scene setter. Fits everyone.",
+      "Scene setter. Fits everyone.",
+      "Clears Selene. Leaves Ravi, Tobias, Ursula.",
+      "Clears Ursula. Leaves Ravi, Tobias.",
+      "Clears nobody new. Leaves Ravi, Tobias.",
+      "Clears nobody new. Leaves Ravi, Tobias.",
+      "Clears nobody new. Leaves Ravi, Tobias.",
+      "Clears Tobias. Only Ravi remains."
+    ]
+  },
+  "meta": {
+    "author": "claude (drafted)",
+    "status": "solved",
+    "reviewed_by": null,
+    "reviewed_hash": null
+  }
+}

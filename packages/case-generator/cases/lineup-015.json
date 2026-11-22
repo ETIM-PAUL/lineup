@@ -1,0 +1,167 @@
+{
+  "schema_version": 1,
+  "case_id": "lineup-015",
+  "title": "The Last Lap",
+  "theme": "sabotage",
+  "difficulty": "medium",
+  "setting": "Santa Rosa Circuit, race-day garage of the Falcone team",
+  "crime": {
+    "summary": "Driver Luca Falcone's front brake line failed on the final lap. A clean cut was found hidden under the heat shield.",
+    "time": "Between 7:00 and 9:00 a.m.",
+    "location": "Team garage"
+  },
+  "suspects": [
+    {
+      "id": 0,
+      "name": "Annika Berg",
+      "role": "Team engineer",
+      "portrait_prompt": "Noir portrait, team engineer, Annika Berg, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "I signed off the car at seven. I stand behind every bolt.",
+      "attributes": {
+        "at_marshal_briefing": false,
+        "garage_access_badge": true,
+        "guest_pass_unused": false,
+        "tape_matches_roll": true,
+        "telemetry_sign_off": true,
+        "owed_gambling_debt": false
+      }
+    },
+    {
+      "id": 1,
+      "name": "Dario Costa",
+      "role": "Rival team manager",
+      "portrait_prompt": "Noir portrait, rival team manager, Dario Costa, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "I visit this garage for a handshake and a coffee, not a wrench.",
+      "attributes": {
+        "at_marshal_briefing": false,
+        "garage_access_badge": true,
+        "guest_pass_unused": true,
+        "tape_matches_roll": false,
+        "telemetry_sign_off": false,
+        "owed_gambling_debt": true
+      }
+    },
+    {
+      "id": 2,
+      "name": "Esme Fournier",
+      "role": "Track marshal",
+      "portrait_prompt": "Noir portrait, track marshal, Esme Fournier, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "My job is flags and fire. I was nowhere near the garages.",
+      "attributes": {
+        "at_marshal_briefing": true,
+        "garage_access_badge": false,
+        "guest_pass_unused": false,
+        "tape_matches_roll": true,
+        "telemetry_sign_off": false,
+        "owed_gambling_debt": false
+      }
+    },
+    {
+      "id": 3,
+      "name": "Yusuf Karaca",
+      "role": "Pit mechanic",
+      "portrait_prompt": "Noir portrait, pit mechanic, Yusuf Karaca, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "I tighten wheel nuts in six seconds. That is all I do.",
+      "attributes": {
+        "at_marshal_briefing": false,
+        "garage_access_badge": true,
+        "guest_pass_unused": false,
+        "tape_matches_roll": true,
+        "telemetry_sign_off": false,
+        "owed_gambling_debt": true
+      }
+    }
+  ],
+  "clues": [
+    {
+      "index": 0,
+      "kind": "context",
+      "text": "The brake line was cut with a fine blade, then taped over so a quick visual check would pass.",
+      "rule": null
+    },
+    {
+      "index": 1,
+      "kind": "context",
+      "text": "The car was inspected at 7:00 a.m. and sealed by the scrutineer. The seal was broken at 8:30 a.m. for the pre-race fuel top-up.",
+      "rule": null
+    },
+    {
+      "index": 2,
+      "kind": "testimony",
+      "text": "Esme Fournier was in the marshals' briefing room from 7:00 to 9:00 a.m., with a sign-in sheet for each hour.",
+      "rule": {
+        "attr": "at_marshal_briefing",
+        "equals": false
+      }
+    },
+    {
+      "index": 3,
+      "kind": "record",
+      "text": "Only three passes opened the sealed garage after inspection: the mechanic's, the engineer's and the rival team manager's guest pass.",
+      "rule": {
+        "attr": "garage_access_badge",
+        "equals": true
+      }
+    },
+    {
+      "index": 4,
+      "kind": "record",
+      "text": "Dario Costa's guest pass was never swiped and the reception log shows he stayed in the hospitality tent until 9:15 a.m.",
+      "rule": {
+        "attr": "guest_pass_unused",
+        "equals": false
+      }
+    },
+    {
+      "index": 5,
+      "kind": "physical",
+      "text": "The tape over the cut matches a roll of silver tape used by the engineer, the mechanic and the marshal for the course radios.",
+      "rule": {
+        "attr": "tape_matches_roll",
+        "equals": true
+      }
+    },
+    {
+      "index": 6,
+      "kind": "record",
+      "text": "Annika Berg was on the pit wall running the sensor checks from 8:15 a.m., with the telemetry log time-stamping each check.",
+      "rule": {
+        "attr": "telemetry_sign_off",
+        "equals": false
+      }
+    },
+    {
+      "index": 7,
+      "kind": "motive",
+      "text": "A betting ledger shows large bets against the Falcone car placed by phones belonging to the mechanic and the rival manager.",
+      "rule": {
+        "attr": "owed_gambling_debt",
+        "equals": true
+      }
+    }
+  ],
+  "culprit": 3,
+  "solution": {
+    "explanation": "Esme was in the briefing, Dario never used his pass and Annika was running telemetry. Only Yusuf had access, the matching tape and the bets against the car.",
+    "clue_notes": [
+      "Scene setter. Fits everyone.",
+      "Scene setter. Fits everyone.",
+      "Clears Esme. Leaves Annika, Dario, Yusuf.",
+      "Clears nobody new. Leaves Annika, Dario, Yusuf.",
+      "Clears Dario. Leaves Annika, Yusuf.",
+      "Clears nobody new. Leaves Annika, Yusuf.",
+      "Clears Annika. Only Yusuf remains.",
+      "Clears nobody new. Only Yusuf remains."
+    ]
+  },
+  "meta": {
+    "author": "claude (drafted)",
+    "status": "solved",
+    "reviewed_by": null,
+    "reviewed_hash": null
+  }
+}

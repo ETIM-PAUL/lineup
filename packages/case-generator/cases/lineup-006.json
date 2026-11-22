@@ -1,0 +1,167 @@
+{
+  "schema_version": 1,
+  "case_id": "lineup-006",
+  "title": "The Diamond Courier",
+  "theme": "heist",
+  "difficulty": "medium",
+  "setting": "Antwerp to London overnight ferry, car deck and cabin corridor",
+  "crime": {
+    "summary": "A courier case holding $3 million in cut diamonds was swapped for an identical case filled with glass before docking.",
+    "time": "Between 1:00 and 4:00 a.m.",
+    "location": "Cabin corridor, deck 5"
+  },
+  "suspects": [
+    {
+      "id": 0,
+      "name": "Thea Brandt",
+      "role": "Courier assistant",
+      "portrait_prompt": "Noir portrait, courier assistant, Thea Brandt, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "I carried the case. I know how heavy it is and how little it matters to me.",
+      "attributes": {
+        "in_medical_bay": false,
+        "cabin_card_swiped": true,
+        "master_card_alibi": false,
+        "photo_of_case_on_phone": true,
+        "at_assessors_table": false,
+        "bought_glass_copy_in_port": true
+      }
+    },
+    {
+      "id": 1,
+      "name": "Marcus Oyelaran",
+      "role": "Jeweller",
+      "portrait_prompt": "Noir portrait, jeweller, Marcus Oyelaran, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "It is my stock that is gone. Ask yourselves who gains from my ruin.",
+      "attributes": {
+        "in_medical_bay": true,
+        "cabin_card_swiped": false,
+        "master_card_alibi": false,
+        "photo_of_case_on_phone": true,
+        "at_assessors_table": false,
+        "bought_glass_copy_in_port": false
+      }
+    },
+    {
+      "id": 2,
+      "name": "Livia Sandoval",
+      "role": "Ship purser",
+      "portrait_prompt": "Noir portrait, ship purser, Livia Sandoval, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "I hold the cabin keys. That is why you will check my story twice.",
+      "attributes": {
+        "in_medical_bay": false,
+        "cabin_card_swiped": true,
+        "master_card_alibi": true,
+        "photo_of_case_on_phone": false,
+        "at_assessors_table": false,
+        "bought_glass_copy_in_port": true
+      }
+    },
+    {
+      "id": 3,
+      "name": "Dmitri Falk",
+      "role": "Insurance assessor",
+      "portrait_prompt": "Noir portrait, insurance assessor, Dmitri Falk, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "I came aboard to verify the stones, not to lose them.",
+      "attributes": {
+        "in_medical_bay": false,
+        "cabin_card_swiped": true,
+        "master_card_alibi": false,
+        "photo_of_case_on_phone": true,
+        "at_assessors_table": true,
+        "bought_glass_copy_in_port": false
+      }
+    }
+  ],
+  "clues": [
+    {
+      "index": 0,
+      "kind": "context",
+      "text": "The courier case was locked in the cabin safe at 12:30 a.m. and was found at 4:15 a.m. holding a plain glass copy.",
+      "rule": null
+    },
+    {
+      "index": 1,
+      "kind": "context",
+      "text": "The copy was a matching case with the same serial plate, which could only have been made from a photograph taken in port.",
+      "rule": null
+    },
+    {
+      "index": 2,
+      "kind": "testimony",
+      "text": "Marcus Oyelaran was in the ship's medical bay from 12:45 to 4:00 a.m. with a doctor's note and a nurse who stayed with him.",
+      "rule": {
+        "attr": "in_medical_bay",
+        "equals": false
+      }
+    },
+    {
+      "index": 3,
+      "kind": "record",
+      "text": "The cabin safe log shows three card swipes in the window: the purser's master card, the assessor's and the courier assistant's.",
+      "rule": {
+        "attr": "cabin_card_swiped",
+        "equals": true
+      }
+    },
+    {
+      "index": 4,
+      "kind": "record",
+      "text": "The purser's master card was locked in the bridge key cabinet at 2:00 a.m. and the cabinet camera shows Livia Sandoval signing for it.",
+      "rule": {
+        "attr": "master_card_alibi",
+        "equals": false
+      }
+    },
+    {
+      "index": 5,
+      "kind": "physical",
+      "text": "A phone photo of the case taken in Antwerp port was recovered from three devices: Thea's, Dmitri's and Marcus's.",
+      "rule": {
+        "attr": "photo_of_case_on_phone",
+        "equals": true
+      }
+    },
+    {
+      "index": 6,
+      "kind": "testimony",
+      "text": "Dmitri Falk was in the late bar playing cards with four passengers until 3:30 a.m., and the bar camera shows it.",
+      "rule": {
+        "attr": "at_assessors_table",
+        "equals": false
+      }
+    },
+    {
+      "index": 7,
+      "kind": "record",
+      "text": "The glass copy's serial plate was engraved in Antwerp by a shop whose receipt names the courier assistant's card.",
+      "rule": {
+        "attr": "bought_glass_copy_in_port",
+        "equals": true
+      }
+    }
+  ],
+  "culprit": 0,
+  "solution": {
+    "explanation": "Marcus was in the medical bay, the purser's card was locked on the bridge, and Dmitri was in the bar. Thea made the glass copy from the port photo and swiped into the safe.",
+    "clue_notes": [
+      "Scene setter. Fits everyone.",
+      "Scene setter. Fits everyone.",
+      "Clears Marcus. Leaves Thea, Livia, Dmitri.",
+      "Clears nobody new. Leaves Thea, Livia, Dmitri.",
+      "Clears Livia. Leaves Thea, Dmitri.",
+      "Clears nobody new. Leaves Thea, Dmitri.",
+      "Clears Dmitri. Only Thea remains.",
+      "Clears nobody new. Only Thea remains."
+    ]
+  },
+  "meta": {
+    "author": "claude (drafted)",
+    "status": "solved",
+    "reviewed_by": null,
+    "reviewed_hash": null
+  }
+}

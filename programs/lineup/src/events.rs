@@ -91,3 +91,15 @@ pub struct MarketClosed {
     pub fees: u64,
     pub trades: u32,
 }
+
+#[event]
+pub struct CaseDrawRequested {
+    pub round: Pubkey,
+}
+
+#[event]
+pub struct CaseDrawn {
+    pub round: Pubkey,
+    pub case_id: [u8; 16],
+    pub order: [u8; NUM_SUSPECTS],
+}

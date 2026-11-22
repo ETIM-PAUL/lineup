@@ -55,12 +55,13 @@ import {
 import { pdas } from '@lineup/shared/accounts';
 import { sealCase } from '@lineup/shared/commit';
 import { DEPLOYER_PATH, ROOT, USDC_MINT_PATH, cluster, connections, loadKeypair, sleep, until } from './common';
+import { SolanaChain, runKeeper, DEFAULT_CONFIG, type Secrets } from '@lineup/backend';
 import { conservation, poolMatchesLmsr, sameMarket, samePosition, type Problem } from './round-checks';
 
 const TRADERS = Number(process.env.TRADERS ?? 50);
 const SESSION_SHARE = Number(process.env.SESSION_SHARE ?? 0.5);
 const DEPOSIT_USDC = 50n;
-const SETUP_LEAD_SECS = Number(process.env.SETUP_LEAD_SECS ?? 150);
+const SETUP_LEAD_SECS = Number(process.env.SETUP_LEAD_SECS ?? 240);
 const CONCURRENCY = 8;
 const U = 10n ** BigInt(USDC_DECIMALS);
 
@@ -269,7 +270,7 @@ async function main() {
       Array.from(sealed.publicPart.caseId16),
       Array.from(sealed.publicPart.culpritCommit),
       sealed.publicPart.clueCommits.map((h) => Array.from(h)),
-    ], { admin: admin.publicKey, config: configPda, case: casePda, systemProgram: SystemProgram.programId }),
+    ], { admin: admin.publicKey, config: configPda, case: casePda, pool: P.pool()[0], systemProgram: SystemProgram.programId }),
   ]);
   console.log(`sealed case ${caseName}`);
 
@@ -326,11 +327,6 @@ async function main() {
     }),
   ]);
   console.log(`round ${roundId} created: starts ${new Date(startTs * 1000).toISOString()}, ends ${new Date(endTs * 1000).toISOString()}`);
-  await sendBase(base, [admin], [
-    await build(baseProg, 'openRound', [], {
-      admin: admin.publicKey, config: configPda, round: roundPda, case: casePda, market: marketPda, systemProgram: SystemProgram.programId,
-    }),
-  ]);
   const delegationAccounts = (pda: PublicKey, field: 'market' | 'position') => {
     const rec = PublicKey.findProgramAddressSync([Buffer.from('delegation'), pda.toBuffer()], new PublicKey(DELEGATION_PROGRAM_ID))[0];
     const meta = PublicKey.findProgramAddressSync([Buffer.from('delegation-metadata'), pda.toBuffer()], new PublicKey(DELEGATION_PROGRAM_ID))[0];
@@ -344,13 +340,37 @@ async function main() {
       systemProgram: SystemProgram.programId,
     };
   };
-  await sendBase(base, [admin], [
-    await build(baseProg, 'delegateMarket', [], {
-      payer: admin.publicKey, round: roundPda, market: marketPda, ...delegationAccounts(marketPda, 'market'),
-    }),
+
+  // ---- the keeper: from here on, no hand-sent lifecycle transactions
+  // It requests the VRF draw, opens the round on the drawn case, delegates the Market, releases the clues,
+  // closes the Market, finalizes, reveals and brings every Position back. This script only plays the players.
+  const secrets: Secrets = {
+    clue: async (i) => ({ text: sealed.secrets.clueTexts[i]!, salt: sealed.secrets.clueSalts[i]! }),
+    culprit: async () => ({ culprit: sealed.secrets.culprit, salt: sealed.secrets.culpritSalt }),
+  };
+  const chain = new SolanaChain({ idl, base, er, keeper: admin, roundId });
+  const keeperStart = Date.now();
+  const keeperLog: string[] = [];
+  const keeperDone = runKeeper({
+    chain,
+    secrets,
+    now: nowSecs,
+    sleep: async (ms) => {
+      await sleep(ms);
+    },
+    config: { ...DEFAULT_CONFIG, drawLeadSecs: Math.max(SETUP_LEAD_SECS - 60, 30), closeAfterSecs: 12 },
+    log: (l) => {
+      const line = `${((Date.now() - keeperStart) / 1000).toFixed(0).padStart(4)} s  keeper: ${l}`;
+      keeperLog.push(line);
+      console.log(line);
+    },
+  });
+  keeperDone.catch(() => {}); // surfaced when awaited below; this stops an early crash becoming an unhandled rejection
+  await Promise.race([
+    until('keeper opened the round and delegated the Market', async () => (await ownerOf(base, marketPda)) === new PublicKey(DELEGATION_PROGRAM_ID).toBase58(), 240_000, 1_000),
+    keeperDone.then(() => { throw new Error('keeper finished before the Market was delegated'); }),
   ]);
-  await until('market delegated', async () => (await ownerOf(base, marketPda)) === new PublicKey(DELEGATION_PROGRAM_ID).toBase58());
-  console.log('market delegated to', erValidator);
+  console.log('market delegated to', erValidator, '(by the keeper)');
 
   // ---- 2. players join and delegate
   step('2. players join and delegate their positions');
@@ -400,25 +420,6 @@ async function main() {
     return e ? e.name : code === null ? 'unknown' : `code ${code}`;
   };
   const erProgs = new Map<string, Program<Idl>>();
-  const clueTimer = (async () => {
-    for (let i = 0; i < 8; i++) {
-      await sleepUntil(startTs + i * CLUE_INTERVAL_SECS + 1);
-      if (nowSecs() >= endTs) break;
-      for (let attempt = 0; attempt < 8; attempt++) {
-        try {
-          const ix = await build(erProg, 'releaseClue', [i, sealed.secrets.clueTexts[i], Array.from(sealed.secrets.clueSalts[i]!)], { market: marketPda });
-          await sendEr(er, [admin], [ix]);
-          stats.clues++;
-          console.log(`  clue ${i} released`);
-          break;
-        } catch (e) {
-          if (attempt === 7) problem([{ check: 'clue release', detail: `clue ${i}: ${(e as Error).message}` }]);
-          await sleep(1_000);
-        }
-      }
-    }
-  })();
-
   const favourite = randomInt(0, 4);
   await Promise.all(
     traders.map(async (t, idx) => {
@@ -460,50 +461,37 @@ async function main() {
       }
     }),
   );
-  await clueTimer;
   const lat = [...stats.latencies].sort((a, b) => a - b);
   const pct = (p: number) => lat[Math.min(lat.length - 1, Math.floor(lat.length * p))] ?? 0;
-  console.log(`${stats.ok} trades confirmed on the ER (${stats.sessionOk} signed by session keys), ${stats.clues}/8 clues`);
+  console.log(`${stats.ok} trades confirmed on the ER (${stats.sessionOk} signed by session keys)`);
   console.log(`latency p50 ${pct(0.5)} ms, p95 ${pct(0.95)} ms`);
   console.log('rejected:', stats.rejected.size ? Object.fromEntries(stats.rejected) : 'none');
   if (stats.ok < TRADERS) problem([{ check: 'trading happened', detail: `only ${stats.ok} trades` }]);
   if (TRADERS >= 4 && stats.sessionOk === 0 && SESSION_SHARE > 0) problem([{ check: 'session keys work on the ER', detail: 'no session-signed trade succeeded' }]);
 
-  // ---- 4. close
-  step('4. close the market and undelegate positions');
+  // ---- 4. the keeper closes and brings everything back
+  step('4. snapshot the rollup, then let the keeper close and undelegate');
+  // The keeper waits 12 s after the end before closing, so this snapshot is the final rollup state.
   await sleepUntil(endTs + 3);
   const erMarketBefore = (await (erProg.account as any).market.fetch(marketPda)) as MarketAcc;
   const erPositions = new Map<string, ReturnType<typeof asPosition>>();
   await pool(traders, CONCURRENCY, async (t) => {
     erPositions.set(t.kp.publicKey.toBase58(), asPosition((await (erProg.account as any).position.fetch(t.position)) as PositionAcc));
   });
-  console.log(`ER snapshot: ${erMarketBefore.trades} trades, q = [${erMarketBefore.q.map((x) => Number(big(x)) / 1e6).join(', ')}]`);
+  console.log(`ER snapshot: ${erMarketBefore.trades} trades, q = [${erMarketBefore.q.map((x) => Number(big(x)) / 1e6).join(', ')}], ${erMarketBefore.nextClue}/8 clues out`);
+  if (erMarketBefore.nextClue !== 8) problem([{ check: 'clue release', detail: `keeper released ${erMarketBefore.nextClue} of 8 clues` }]);
 
-  const tClose = Date.now();
-  const closeIx = await build(erProg, 'closeMarket', [], { payer: admin.publicKey, market: marketPda, magicProgram: MAGIC_PROGRAM_ID, magicContext: MAGIC_CONTEXT_ID });
-  const closeSig = await sendEr(er, [admin], [closeIx]);
-  console.log('close_market on the ER:', closeSig);
-  await until('market back on Solana', async () => (await ownerOf(base, marketPda)) === PROGRAM_ID.toBase58(), 120_000, 1_000);
-  console.log(`market committed and undelegated in ${((Date.now() - tClose) / 1000).toFixed(1)} s`);
-
-  const tUndel = Date.now();
-  await pool(traders, CONCURRENCY, async (t) => {
-    // Anyone may do this after the end; the deployer acts as the crank here.
-    const ix = await build(erProg, 'undelegatePosition', [], {
-      payer: admin.publicKey, position: t.position, sessionToken: null, magicProgram: MAGIC_PROGRAM_ID, magicContext: MAGIC_CONTEXT_ID,
-    });
-    try {
-      await sendEr(er, [admin], [ix]);
-    } catch (e) {
-      problem([{ check: 'undelegate_position', detail: `${t.kp.publicKey.toBase58()}: ${(e as Error).message}` }]);
-    }
-  });
-  await until('all positions back on Solana', async () => {
-    const infos = await base.getMultipleAccountsInfo(traders.map((t) => t.position));
-    const back = infos.filter((i) => i?.owner.toBase58() === PROGRAM_ID.toBase58()).length;
-    return back === traders.length ? true : null;
-  }, 180_000, 2_000);
-  console.log(`${traders.length} positions committed and undelegated in ${((Date.now() - tUndel) / 1000).toFixed(1)} s`);
+  const tKeeper = Date.now();
+  const report = await keeperDone;
+  console.log(`keeper finished: ${report.reason} (${report.steps.length} steps, ${report.retries} retries, ${((Date.now() - tKeeper) / 1000).toFixed(1)} s after the snapshot)`);
+  const kinds = report.steps.map((x) => x.kind);
+  const order = ['request_draw', 'open_round', 'delegate_market', 'release_clue', 'close_market', 'finalize_close', 'reveal', 'undelegate_positions'];
+  const firstAt = order.map((k) => kinds.indexOf(k as never));
+  if (firstAt.some((i) => i < 0) || firstAt.some((v, i) => i > 0 && v < firstAt[i - 1]!)) {
+    problem([{ check: 'keeper steps', detail: `unexpected order: ${kinds.join(', ')}` }]);
+  }
+  const infosBack = await base.getMultipleAccountsInfo(traders.map((t) => t.position));
+  if (!infosBack.every((i) => i?.owner.toBase58() === PROGRAM_ID.toBase58())) problem([{ check: 'positions back', detail: 'some Positions are still delegated after the keeper finished' }]);
 
   // ---- 5. verify what landed on Solana
   step('5. verify the committed state');
@@ -521,14 +509,8 @@ async function main() {
   problem(poolMatchesLmsr(bm, bUsdc));
   console.log(`Solana market: ${bm.trades} trades, q = [${bm.q.map((x) => Number(x) / 1e6).join(', ')}], pool ${Number(bm.collected) / 1e6} USDC, fees ${Number(bm.fees) / 1e6} USDC`);
 
-  // ---- 6. settle
-  step('6. finalize, reveal, claim');
-  await sendBase(base, [admin], [
-    await build(baseProg, 'finalizeClose', [], { round: roundPda, market: marketPda, config: configPda }),
-  ]);
-  await sendBase(base, [admin], [
-    await build(baseProg, 'reveal', [sealed.secrets.culprit, Array.from(sealed.secrets.culpritSalt)], { config: configPda, case: casePda, round: roundPda }),
-  ]);
+  // ---- 6. claim (finalize and reveal were done by the keeper)
+  step('6. claim');
   const settled = (await (baseProg.account as any).round.fetch(roundPda)) as { winner: number; state: Record<string, unknown> };
   console.log(`revealed: suspect ${settled.winner} is the culprit; round state ${Object.keys(settled.state)[0]}`);
 

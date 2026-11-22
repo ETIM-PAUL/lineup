@@ -1,0 +1,167 @@
+{
+  "schema_version": 1,
+  "case_id": "lineup-009",
+  "title": "Cellar Vintage",
+  "theme": "poisoning",
+  "difficulty": "easy",
+  "setting": "Domaine Lacroix, private tasting dinner",
+  "crime": {
+    "summary": "Wine critic Marguerite Aubin collapsed after tasting a rare 1961 red. Only her glass was laced with a heavy sedative overdose.",
+    "time": "9:20 p.m.",
+    "location": "Tasting room"
+  },
+  "suspects": [
+    {
+      "id": 0,
+      "name": "Adelina Cruz",
+      "role": "Sommelier",
+      "portrait_prompt": "Noir portrait, sommelier, Adelina Cruz, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "I selected the wine. I tasted it first and I am perfectly well.",
+      "attributes": {
+        "tasted_same_bottle": true,
+        "never_entered_annexe": false,
+        "had_tray_key": false,
+        "host_in_kitchen_log": false,
+        "owed_money_by_critic": true,
+        "sedative_prescription": false
+      }
+    },
+    {
+      "id": 1,
+      "name": "Sebastian Lacroix",
+      "role": "Estate cellarman",
+      "portrait_prompt": "Noir portrait, estate cellarman, Sebastian Lacroix, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "I was born in that cellar. Every bottle there is my family.",
+      "attributes": {
+        "tasted_same_bottle": false,
+        "never_entered_annexe": false,
+        "had_tray_key": true,
+        "host_in_kitchen_log": false,
+        "owed_money_by_critic": true,
+        "sedative_prescription": true
+      }
+    },
+    {
+      "id": 2,
+      "name": "Roland Peake",
+      "role": "Rival critic",
+      "portrait_prompt": "Noir portrait, rival critic, Roland Peake, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "We disagreed in print for twenty years. That is all.",
+      "attributes": {
+        "tasted_same_bottle": false,
+        "never_entered_annexe": true,
+        "had_tray_key": true,
+        "host_in_kitchen_log": false,
+        "owed_money_by_critic": false,
+        "sedative_prescription": true
+      }
+    },
+    {
+      "id": 3,
+      "name": "Tamsin Orr",
+      "role": "Dinner host",
+      "portrait_prompt": "Noir portrait, dinner host, Tamsin Orr, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "My name is on the invitation and my reputation is on the table.",
+      "attributes": {
+        "tasted_same_bottle": false,
+        "never_entered_annexe": false,
+        "had_tray_key": true,
+        "host_in_kitchen_log": true,
+        "owed_money_by_critic": false,
+        "sedative_prescription": false
+      }
+    }
+  ],
+  "clues": [
+    {
+      "index": 0,
+      "kind": "context",
+      "text": "The 1961 bottle was opened at 9:00 p.m. and poured at the table. The sedative was in Marguerite's glass before the wine was poured.",
+      "rule": null
+    },
+    {
+      "index": 1,
+      "kind": "context",
+      "text": "The glasses were polished and set out in the cellar annexe at 8:30 p.m. and carried to the tasting room on a tray.",
+      "rule": null
+    },
+    {
+      "index": 2,
+      "kind": "record",
+      "text": "Adelina Cruz drank the same bottle from a separate glass and had a blood test at 10:00 p.m. showing no sedative.",
+      "rule": {
+        "attr": "tasted_same_bottle",
+        "equals": false
+      }
+    },
+    {
+      "index": 3,
+      "kind": "testimony",
+      "text": "Roland Peake arrived at 9:05 p.m., after the glasses were carried up. The gate log and driver confirm the time.",
+      "rule": {
+        "attr": "never_entered_annexe",
+        "equals": false
+      }
+    },
+    {
+      "index": 4,
+      "kind": "physical",
+      "text": "The glass tray was locked in the annexe and only the cellarman, the host and the rival critic had been given a key that week.",
+      "rule": {
+        "attr": "had_tray_key",
+        "equals": true
+      }
+    },
+    {
+      "index": 5,
+      "kind": "record",
+      "text": "Tamsin Orr signed the kitchen log at 8:25 p.m. and stayed with the chef until the first course went out at 8:55 p.m.",
+      "rule": {
+        "attr": "host_in_kitchen_log",
+        "equals": false
+      }
+    },
+    {
+      "index": 6,
+      "kind": "motive",
+      "text": "Marguerite's review last month cost the estate its biggest buyer. Only the cellarman and the sommelier stood to lose from that.",
+      "rule": {
+        "attr": "owed_money_by_critic",
+        "equals": true
+      }
+    },
+    {
+      "index": 7,
+      "kind": "physical",
+      "text": "The sedative matches a prescription filled in the cellarman's name, and a repeat prescription in the rival critic's.",
+      "rule": {
+        "attr": "sedative_prescription",
+        "equals": true
+      }
+    }
+  ],
+  "culprit": 1,
+  "solution": {
+    "explanation": "Adelina drank the same bottle safely, Roland arrived after the glasses were set, and Tamsin was in the kitchen. Only Sebastian had the tray key, the motive and the prescription.",
+    "clue_notes": [
+      "Scene setter. Fits everyone.",
+      "Scene setter. Fits everyone.",
+      "Clears Adelina. Leaves Sebastian, Roland, Tamsin.",
+      "Clears Roland. Leaves Sebastian, Tamsin.",
+      "Clears nobody new. Leaves Sebastian, Tamsin.",
+      "Clears Tamsin. Only Sebastian remains.",
+      "Clears nobody new. Only Sebastian remains.",
+      "Clears nobody new. Only Sebastian remains."
+    ]
+  },
+  "meta": {
+    "author": "claude (drafted)",
+    "status": "solved",
+    "reviewed_by": null,
+    "reviewed_hash": null
+  }
+}

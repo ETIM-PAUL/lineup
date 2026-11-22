@@ -1,0 +1,167 @@
+{
+  "schema_version": 1,
+  "case_id": "lineup-005",
+  "title": "Midnight at the Mint",
+  "theme": "heist",
+  "difficulty": "easy",
+  "setting": "Brightwater Mint, loading dock, shift change",
+  "crime": {
+    "summary": "A pallet of uncirculated commemorative coins was loaded into the wrong armoured truck and never reached the vault.",
+    "time": "11:50 p.m.",
+    "location": "Loading dock B"
+  },
+  "suspects": [
+    {
+      "id": 0,
+      "name": "Ines Calder",
+      "role": "Dock supervisor",
+      "portrait_prompt": "Noir portrait, dock supervisor, Ines Calder, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "I sign every pallet out. My pen does not lie, even when my feet hurt.",
+      "attributes": {
+        "signed_off_shift_early": true,
+        "seen_at_canteen": false,
+        "holds_truck_14_key": true,
+        "screen_log_places_her": false,
+        "weight_ticket_signed": true,
+        "bought_coins_collector_forum": false
+      }
+    },
+    {
+      "id": 1,
+      "name": "Bruno Tavares",
+      "role": "Forklift operator",
+      "portrait_prompt": "Noir portrait, forklift operator, Bruno Tavares, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "I move what the paperwork says to move. Nothing more.",
+      "attributes": {
+        "signed_off_shift_early": false,
+        "seen_at_canteen": true,
+        "holds_truck_14_key": false,
+        "screen_log_places_her": false,
+        "weight_ticket_signed": false,
+        "bought_coins_collector_forum": true
+      }
+    },
+    {
+      "id": 2,
+      "name": "Celeste Rowe",
+      "role": "Security clerk",
+      "portrait_prompt": "Noir portrait, security clerk, Celeste Rowe, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "I watch screens all night. I know exactly what people do.",
+      "attributes": {
+        "signed_off_shift_early": false,
+        "seen_at_canteen": false,
+        "holds_truck_14_key": true,
+        "screen_log_places_her": true,
+        "weight_ticket_signed": false,
+        "bought_coins_collector_forum": false
+      }
+    },
+    {
+      "id": 3,
+      "name": "Hugo Lindqvist",
+      "role": "Armoured-car driver",
+      "portrait_prompt": "Noir portrait, armoured-car driver, Hugo Lindqvist, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "I drive where the dispatch tells me and I park where they tell me to park.",
+      "attributes": {
+        "signed_off_shift_early": false,
+        "seen_at_canteen": false,
+        "holds_truck_14_key": true,
+        "screen_log_places_her": false,
+        "weight_ticket_signed": true,
+        "bought_coins_collector_forum": true
+      }
+    }
+  ],
+  "clues": [
+    {
+      "index": 0,
+      "kind": "context",
+      "text": "The coin pallet was scanned out of the mint at 11:48 p.m. and its tag was scanned again at 11:52 p.m. at the dock gate, in a truck that never reached the vault.",
+      "rule": null
+    },
+    {
+      "index": 1,
+      "kind": "context",
+      "text": "Dispatch records show Truck 12 was sent to the vault and Truck 14 left empty, yet Truck 14 returned 90 pounds heavier.",
+      "rule": null
+    },
+    {
+      "index": 2,
+      "kind": "record",
+      "text": "Ines Calder signed her handover sheet at 11:30 p.m. and the turnstile log shows her leaving the site two minutes later.",
+      "rule": {
+        "attr": "signed_off_shift_early",
+        "equals": false
+      }
+    },
+    {
+      "index": 3,
+      "kind": "testimony",
+      "text": "Three colleagues in the canteen say Bruno Tavares was eating there from 11:40 p.m. until the alarm sounded.",
+      "rule": {
+        "attr": "seen_at_canteen",
+        "equals": false
+      }
+    },
+    {
+      "index": 4,
+      "kind": "physical",
+      "text": "Only Truck 14's regular driver, the security clerk and the dock supervisor hold a key to its cargo bay.",
+      "rule": {
+        "attr": "holds_truck_14_key",
+        "equals": true
+      }
+    },
+    {
+      "index": 5,
+      "kind": "record",
+      "text": "The screen log shows Celeste Rowe's workstation locked on camera feed 6 for the whole of the loading window.",
+      "rule": {
+        "attr": "screen_log_places_her",
+        "equals": false
+      }
+    },
+    {
+      "index": 6,
+      "kind": "physical",
+      "text": "The weight ticket for Truck 14's return was signed by the driver and countersigned by the dock supervisor.",
+      "rule": {
+        "attr": "weight_ticket_signed",
+        "equals": true
+      }
+    },
+    {
+      "index": 7,
+      "kind": "motive",
+      "text": "Posts on a coin-collector forum under two staff names asked about commemorative issues, traced to Hugo and Bruno.",
+      "rule": {
+        "attr": "bought_coins_collector_forum",
+        "equals": true
+      }
+    }
+  ],
+  "culprit": 3,
+  "solution": {
+    "explanation": "Ines left early, Bruno was in the canteen and Celeste was on the screens. Only Hugo, the regular driver of Truck 14, had the key, signed the weight ticket and posted about the coins.",
+    "clue_notes": [
+      "Scene setter. Fits everyone.",
+      "Scene setter. Fits everyone.",
+      "Clears Ines. Leaves Bruno, Celeste, Hugo.",
+      "Clears Bruno. Leaves Celeste, Hugo.",
+      "Clears nobody new. Leaves Celeste, Hugo.",
+      "Clears Celeste. Only Hugo remains.",
+      "Clears nobody new. Only Hugo remains.",
+      "Clears nobody new. Only Hugo remains."
+    ]
+  },
+  "meta": {
+    "author": "claude (drafted)",
+    "status": "solved",
+    "reviewed_by": null,
+    "reviewed_hash": null
+  }
+}

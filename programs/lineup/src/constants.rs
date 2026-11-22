@@ -10,6 +10,10 @@ pub const MARKET_SEED: &[u8] = b"market";
 pub const POSITION_SEED: &[u8] = b"position";
 pub const RECEIPT_SEED: &[u8] = b"receipt";
 pub const DENY_SEED: &[u8] = b"deny";
+pub const POOL_SEED: &[u8] = b"pool";
+pub const DRAW_SEED: &[u8] = b"draw";
+/// Most sealed cases the pool holds at once.
+pub const POOL_MAX: usize = 64;
 
 pub const NUM_SUSPECTS: usize = 4;
 pub const CLUE_COUNT: usize = 8;

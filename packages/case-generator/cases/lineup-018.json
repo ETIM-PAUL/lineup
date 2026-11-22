@@ -1,0 +1,167 @@
+{
+  "schema_version": 1,
+  "case_id": "lineup-018",
+  "title": "The Second Signature",
+  "theme": "forgery",
+  "difficulty": "medium",
+  "setting": "Carrow & Finch Auction House, preview day",
+  "crime": {
+    "summary": "A drawing attributed to a celebrated master was sold for £900,000 and later exposed as a modern forgery. The provenance letter was fabricated.",
+    "time": "Last month",
+    "location": "Auction house"
+  },
+  "suspects": [
+    {
+      "id": 0,
+      "name": "Ambrose Finch",
+      "role": "Auctioneer",
+      "portrait_prompt": "Noir portrait, auctioneer, Ambrose Finch, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "I sell what the experts approve. I did not approve this myself.",
+      "attributes": {
+        "flagged_the_dye": false,
+        "consigned_the_drawing": true,
+        "abroad_during_forgery_week": false,
+        "typewriter_in_shop": true,
+        "sale_proceeds_to_charity": true,
+        "received_the_sale_money": false
+      }
+    },
+    {
+      "id": 1,
+      "name": "Benedikt Rau",
+      "role": "Art historian",
+      "portrait_prompt": "Noir portrait, art historian, Benedikt Rau, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "I wrote the catalogue entry. I trusted the paperwork, which is my own mistake.",
+      "attributes": {
+        "flagged_the_dye": false,
+        "consigned_the_drawing": true,
+        "abroad_during_forgery_week": true,
+        "typewriter_in_shop": false,
+        "sale_proceeds_to_charity": false,
+        "received_the_sale_money": false
+      }
+    },
+    {
+      "id": 2,
+      "name": "Teodora Sarkis",
+      "role": "Art dealer",
+      "portrait_prompt": "Noir portrait, art dealer, Teodora Sarkis, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "I bring pictures to auction. Some are better than others.",
+      "attributes": {
+        "flagged_the_dye": false,
+        "consigned_the_drawing": true,
+        "abroad_during_forgery_week": false,
+        "typewriter_in_shop": true,
+        "sale_proceeds_to_charity": false,
+        "received_the_sale_money": true
+      }
+    },
+    {
+      "id": 3,
+      "name": "Willa Prentiss",
+      "role": "Paper conservator",
+      "portrait_prompt": "Noir portrait, paper conservator, Willa Prentiss, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "I test paper and ink. I said the drawing was probably later and no one listened.",
+      "attributes": {
+        "flagged_the_dye": true,
+        "consigned_the_drawing": false,
+        "abroad_during_forgery_week": false,
+        "typewriter_in_shop": false,
+        "sale_proceeds_to_charity": false,
+        "received_the_sale_money": false
+      }
+    }
+  ],
+  "clues": [
+    {
+      "index": 0,
+      "kind": "context",
+      "text": "The drawing was done on genuine eighteenth-century paper, but the ink contains a synthetic dye first sold in the 1980s.",
+      "rule": null
+    },
+    {
+      "index": 1,
+      "kind": "context",
+      "text": "The provenance letter is typed on letterhead from a defunct Lisbon gallery and carries a signature that experts call an imitation.",
+      "rule": null
+    },
+    {
+      "index": 2,
+      "kind": "record",
+      "text": "Willa Prentiss filed a conservation report on the day of the preview warning the ink was modern. The filing is dated and stamped.",
+      "rule": {
+        "attr": "flagged_the_dye",
+        "equals": false
+      }
+    },
+    {
+      "index": 3,
+      "kind": "record",
+      "text": "Only three people signed the consignment documents: the dealer, the auctioneer and the art historian.",
+      "rule": {
+        "attr": "consigned_the_drawing",
+        "equals": true
+      }
+    },
+    {
+      "index": 4,
+      "kind": "record",
+      "text": "Benedikt Rau was lecturing in Vienna the week the letter was typed, with a conference programme and flight confirmations.",
+      "rule": {
+        "attr": "abroad_during_forgery_week",
+        "equals": false
+      }
+    },
+    {
+      "index": 5,
+      "kind": "physical",
+      "text": "The letter was typed on a machine whose broken 'e' key matches a typewriter in the dealer's shop and one in the auctioneer's back office.",
+      "rule": {
+        "attr": "typewriter_in_shop",
+        "equals": true
+      }
+    },
+    {
+      "index": 6,
+      "kind": "record",
+      "text": "Ambrose Finch's commission on the sale was paid to a children's charity and his bank records show no other income from it.",
+      "rule": {
+        "attr": "sale_proceeds_to_charity",
+        "equals": false
+      }
+    },
+    {
+      "index": 7,
+      "kind": "motive",
+      "text": "The £900,000 was wired within days to a company registered by Teodora Sarkis.",
+      "rule": {
+        "attr": "received_the_sale_money",
+        "equals": true
+      }
+    }
+  ],
+  "culprit": 2,
+  "solution": {
+    "explanation": "Willa had flagged the dye, Benedikt was in Vienna and Ambrose gave his commission away. Only Teodora owned the typewriter and received the money.",
+    "clue_notes": [
+      "Scene setter. Fits everyone.",
+      "Scene setter. Fits everyone.",
+      "Clears Willa. Leaves Ambrose, Benedikt, Teodora.",
+      "Clears nobody new. Leaves Ambrose, Benedikt, Teodora.",
+      "Clears Benedikt. Leaves Ambrose, Teodora.",
+      "Clears nobody new. Leaves Ambrose, Teodora.",
+      "Clears Ambrose. Only Teodora remains.",
+      "Clears nobody new. Only Teodora remains."
+    ]
+  },
+  "meta": {
+    "author": "claude (drafted)",
+    "status": "solved",
+    "reviewed_by": null,
+    "reviewed_hash": null
+  }
+}

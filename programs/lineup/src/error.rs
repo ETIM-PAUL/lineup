@@ -57,4 +57,10 @@ pub enum LineupError {
     ClaimWindowOpen,
     #[msg("Refunds are not open yet")]
     RefundTooEarly,
+    #[msg("The case pool is full")]
+    PoolFull,
+    #[msg("The case pool is empty")]
+    PoolEmpty,
+    #[msg("This is not the case the draw picked")]
+    WrongCase,
 }

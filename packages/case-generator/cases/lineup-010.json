@@ -1,0 +1,167 @@
+{
+  "schema_version": 1,
+  "case_id": "lineup-010",
+  "title": "The Blue Hour",
+  "theme": "missing_painting",
+  "difficulty": "easy",
+  "setting": "Galerie Montclair, Paris, the night before an exhibition opening",
+  "crime": {
+    "summary": "A small oil painting, The Blue Hour, vanished from its locked frame in the east gallery. The frame, glass and wall alarm were left untouched.",
+    "time": "10:00 p.m. to 6:00 a.m.",
+    "location": "East gallery"
+  },
+  "suspects": [
+    {
+      "id": 0,
+      "name": "Gaspard Leroy",
+      "role": "Gallery owner",
+      "portrait_prompt": "Noir portrait, gallery owner, Gaspard Leroy, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "That painting was insured for less than it was worth. Ask my accountant what I lose.",
+      "attributes": {
+        "in_cinema_ticket": true,
+        "on_patrol_log": false,
+        "holds_conservation_badge": false,
+        "left_country_before": false,
+        "canvas_knowledge_marks": false,
+        "private_buyer_emails": true
+      }
+    },
+    {
+      "id": 1,
+      "name": "Noemi Bastide",
+      "role": "Night curator",
+      "portrait_prompt": "Noir portrait, night curator, Noemi Bastide, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "I walked the east gallery at midnight. It was whole.",
+      "attributes": {
+        "in_cinema_ticket": false,
+        "on_patrol_log": true,
+        "holds_conservation_badge": false,
+        "left_country_before": false,
+        "canvas_knowledge_marks": true,
+        "private_buyer_emails": false
+      }
+    },
+    {
+      "id": 2,
+      "name": "Lucia Ferrand",
+      "role": "Painting conservator",
+      "portrait_prompt": "Noir portrait, painting conservator, Lucia Ferrand, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "I cleaned that canvas last month. I know every brushstroke on it.",
+      "attributes": {
+        "in_cinema_ticket": false,
+        "on_patrol_log": false,
+        "holds_conservation_badge": true,
+        "left_country_before": false,
+        "canvas_knowledge_marks": true,
+        "private_buyer_emails": true
+      }
+    },
+    {
+      "id": 3,
+      "name": "Hector Moreau",
+      "role": "Courier",
+      "portrait_prompt": "Noir portrait, courier, Hector Moreau, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "I drive pictures. I do not choose them.",
+      "attributes": {
+        "in_cinema_ticket": false,
+        "on_patrol_log": false,
+        "holds_conservation_badge": true,
+        "left_country_before": true,
+        "canvas_knowledge_marks": false,
+        "private_buyer_emails": false
+      }
+    }
+  ],
+  "clues": [
+    {
+      "index": 0,
+      "kind": "context",
+      "text": "The painting was removed from the stretcher, not cut. The stretcher bars were found in the conservation studio, clean of fingerprints.",
+      "rule": null
+    },
+    {
+      "index": 1,
+      "kind": "context",
+      "text": "The wall alarm was switched to maintenance mode at 10:30 p.m., a mode only staff with a conservation badge can request.",
+      "rule": null
+    },
+    {
+      "index": 2,
+      "kind": "record",
+      "text": "Gaspard Leroy was at a cinema with his wife from 9:30 p.m. to midnight. The ticket stubs and a bar receipt are in evidence.",
+      "rule": {
+        "attr": "in_cinema_ticket",
+        "equals": false
+      }
+    },
+    {
+      "index": 3,
+      "kind": "testimony",
+      "text": "Noemi Bastide's patrol tablet logged 14 gallery checks with timestamps through the night, including 3:00 a.m. when the frame was already empty.",
+      "rule": {
+        "attr": "on_patrol_log",
+        "equals": false
+      }
+    },
+    {
+      "index": 4,
+      "kind": "record",
+      "text": "Only two badges can request maintenance mode: the conservator's and the one lent to the courier for the loan.",
+      "rule": {
+        "attr": "holds_conservation_badge",
+        "equals": true
+      }
+    },
+    {
+      "index": 5,
+      "kind": "timeline",
+      "text": "Hector Moreau's train ticket shows he left Paris for Brussels at 8:15 p.m. and the border camera confirms it.",
+      "rule": {
+        "attr": "left_country_before",
+        "equals": false
+      }
+    },
+    {
+      "index": 6,
+      "kind": "physical",
+      "text": "The stretcher was removed using a conservator's tack lifter, found in a drawer and used by the conservator and the curator only.",
+      "rule": {
+        "attr": "canvas_knowledge_marks",
+        "equals": true
+      }
+    },
+    {
+      "index": 7,
+      "kind": "motive",
+      "text": "Emails to a private buyer in Zurich came from an address linked to the conservator's phone.",
+      "rule": {
+        "attr": "private_buyer_emails",
+        "equals": true
+      }
+    }
+  ],
+  "culprit": 2,
+  "solution": {
+    "explanation": "Gaspard was at the cinema, Noemi's patrol log put her on the floor and Hector was on a train. Only Lucia had the badge, the tool and the emails.",
+    "clue_notes": [
+      "Scene setter. Fits everyone.",
+      "Scene setter. Fits everyone.",
+      "Clears Gaspard. Leaves Noemi, Lucia, Hector.",
+      "Clears Noemi. Leaves Lucia, Hector.",
+      "Clears nobody new. Leaves Lucia, Hector.",
+      "Clears Hector. Only Lucia remains.",
+      "Clears nobody new. Only Lucia remains.",
+      "Clears nobody new. Only Lucia remains."
+    ]
+  },
+  "meta": {
+    "author": "claude (drafted)",
+    "status": "solved",
+    "reviewed_by": null,
+    "reviewed_hash": null
+  }
+}

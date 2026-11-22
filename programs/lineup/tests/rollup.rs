@@ -49,9 +49,10 @@ impl Env {
 
     fn open_round_as(&mut self, signer: &Keypair, round: Pubkey, case: Pubkey) -> Result<(), u32> {
         let metas = lineup::accounts::OpenRound {
-            admin: pk(&signer.pubkey()),
+            payer: pk(&signer.pubkey()),
             config: self.config,
             round,
+            draw: Env::draw_pda(&round),
             case,
             market: Env::market_pda(&round),
             system_program: anchor_lang::system_program::ID,
@@ -140,6 +141,8 @@ fn scheduled(e: &mut Env, n: usize) -> (World, Pubkey, Pubkey, Vec<Keypair>) {
     let w = e.world(10_000 * U);
     let round = e.create_round(&w);
     let case = e.seal();
+    let case_id = e.case_id;
+    e.set_draw(round, DrawState::Drawn, case_id);
     e.set_time(600);
     let mut kps = vec![];
     for _ in 0..n {
@@ -185,26 +188,39 @@ fn open_round_binds_the_case_and_builds_the_market_from_config() {
 }
 
 #[test]
-fn open_round_is_admin_only_once_per_round_and_once_per_case() {
+fn open_round_follows_the_draw_and_anyone_can_call_it() {
     let Some(mut e) = Env::new() else { return };
     let (w, round, case, _) = scheduled(&mut e, 0);
+    let case_id = e.case_id;
 
-    let stranger = Keypair::new();
-    e.svm.airdrop(&stranger.pubkey(), 5_000_000_000).unwrap();
+    // Not drawn yet: refused.
+    e.set_draw(round, DrawState::Requested, [0; 16]);
     assert_eq!(
-        e.open_round_as(&stranger, round, case),
-        Err(code(LineupError::Unauthorized))
+        e.open_round_ix(round, case),
+        Err(code(LineupError::InvalidState))
+    );
+    // Drawn, but a different case than the VRF picked: refused.
+    e.set_draw(round, DrawState::Drawn, [9; 16]);
+    assert_eq!(
+        e.open_round_ix(round, case),
+        Err(code(LineupError::WrongCase))
     );
     assert!(e.svm.get_account(&addr(&Env::market_pda(&round))).is_none());
+    assert_eq!(e.read::<Round>(&round).state, RoundState::Scheduled);
 
-    e.open_round_ix(round, case).unwrap();
+    // The drawn case: a stranger can open it, because nobody chooses.
+    e.set_draw(round, DrawState::Drawn, case_id);
+    let stranger = Keypair::new();
+    e.svm.airdrop(&stranger.pubkey(), 5_000_000_000).unwrap();
+    e.open_round_as(&stranger, round, case).unwrap();
     e.svm.expire_blockhash();
     // Same round again: the Market already exists, so creation fails and nothing changes.
     assert!(e.open_round_ix(round, case).is_err());
 
-    // The same case cannot be played in a second round.
+    // The same case cannot be played in a second round, even if a draw somehow named it.
     let admin = e.admin_key();
     let round2 = e.create_round_as(&w, &admin, 2_000).unwrap();
+    e.set_draw(round2, DrawState::Drawn, case_id);
     assert_eq!(
         e.open_round_ix(round2, case),
         Err(code(LineupError::InvalidState))

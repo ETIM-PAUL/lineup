@@ -1,0 +1,167 @@
+{
+  "schema_version": 1,
+  "case_id": "lineup-012",
+  "title": "The Study Door",
+  "theme": "locked_room",
+  "difficulty": "medium",
+  "setting": "Harcourt House, library and study, New Year's Eve",
+  "crime": {
+    "summary": "Sir Edmund Harcourt was found dead at his desk in a study locked from inside with the key still in the lock. The window was painted shut.",
+    "time": "Just after midnight",
+    "location": "Private study"
+  },
+  "suspects": [
+    {
+      "id": 0,
+      "name": "Hester Vane",
+      "role": "Private secretary",
+      "portrait_prompt": "Noir portrait, private secretary, Hester Vane, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "I typed his letters and kept his diary. I did not keep his secrets.",
+      "attributes": {
+        "in_ballroom_at_midnight": false,
+        "knows_service_panel": true,
+        "telephone_log_places_him": false,
+        "fingerprints_on_bookshelf": true,
+        "typed_minutes_at_midnight": true,
+        "owed_a_debt_to_victim": false
+      }
+    },
+    {
+      "id": 1,
+      "name": "Ludo Prentiss",
+      "role": "Resident librarian",
+      "portrait_prompt": "Noir portrait, resident librarian, Ludo Prentiss, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "The study backs onto my stacks. I hear everything, and tonight I heard nothing.",
+      "attributes": {
+        "in_ballroom_at_midnight": false,
+        "knows_service_panel": true,
+        "telephone_log_places_him": false,
+        "fingerprints_on_bookshelf": true,
+        "typed_minutes_at_midnight": false,
+        "owed_a_debt_to_victim": true
+      }
+    },
+    {
+      "id": 2,
+      "name": "Marian Dunmore",
+      "role": "Business partner",
+      "portrait_prompt": "Noir portrait, business partner, Marian Dunmore, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "We argued about the sale. He won every argument, even this last one.",
+      "attributes": {
+        "in_ballroom_at_midnight": true,
+        "knows_service_panel": false,
+        "telephone_log_places_him": false,
+        "fingerprints_on_bookshelf": false,
+        "typed_minutes_at_midnight": false,
+        "owed_a_debt_to_victim": false
+      }
+    },
+    {
+      "id": 3,
+      "name": "Quentin Rowe",
+      "role": "Family doctor",
+      "portrait_prompt": "Noir portrait, family doctor, Quentin Rowe, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "I was called at 12:10. I found him as you did.",
+      "attributes": {
+        "in_ballroom_at_midnight": false,
+        "knows_service_panel": true,
+        "telephone_log_places_him": true,
+        "fingerprints_on_bookshelf": false,
+        "typed_minutes_at_midnight": false,
+        "owed_a_debt_to_victim": true
+      }
+    }
+  ],
+  "clues": [
+    {
+      "index": 0,
+      "kind": "context",
+      "text": "The study key was in the lock on the inside. A thin brass tool was found in the keyhole outside, bent from use.",
+      "rule": null
+    },
+    {
+      "index": 1,
+      "kind": "context",
+      "text": "The study has one door, and a hidden service panel behind the bookshelf leads to the library stacks. Only a few staff know it exists.",
+      "rule": null
+    },
+    {
+      "index": 2,
+      "kind": "testimony",
+      "text": "Marian Dunmore led the midnight toast in the ballroom with 80 guests and a photographer capturing every minute.",
+      "rule": {
+        "attr": "in_ballroom_at_midnight",
+        "equals": false
+      }
+    },
+    {
+      "index": 3,
+      "kind": "physical",
+      "text": "Only the librarian, the secretary and the family doctor have ever been shown the service panel.",
+      "rule": {
+        "attr": "knows_service_panel",
+        "equals": true
+      }
+    },
+    {
+      "index": 4,
+      "kind": "record",
+      "text": "Quentin Rowe was on the telephone with the hospital switchboard from 11:50 until 12:08, per the exchange log.",
+      "rule": {
+        "attr": "telephone_log_places_him",
+        "equals": false
+      }
+    },
+    {
+      "index": 5,
+      "kind": "physical",
+      "text": "The inside edge of the bookshelf panel carries prints from only two people: the librarian and the secretary.",
+      "rule": {
+        "attr": "fingerprints_on_bookshelf",
+        "equals": true
+      }
+    },
+    {
+      "index": 6,
+      "kind": "record",
+      "text": "Hester Vane was in the front office at midnight typing the toast minutes, and the file timestamps show her typing at 12:01 a.m.",
+      "rule": {
+        "attr": "typed_minutes_at_midnight",
+        "equals": false
+      }
+    },
+    {
+      "index": 7,
+      "kind": "motive",
+      "text": "A loan agreement shows Ludo Prentiss and Dr. Rowe each owed Sir Edmund money, with repayment due this week.",
+      "rule": {
+        "attr": "owed_a_debt_to_victim",
+        "equals": true
+      }
+    }
+  ],
+  "culprit": 1,
+  "solution": {
+    "explanation": "Marian was in the ballroom, Quentin on the phone and Hester at her typewriter. Only Ludo knew the panel, left prints on it and owed Sir Edmund the debt.",
+    "clue_notes": [
+      "Scene setter. Fits everyone.",
+      "Scene setter. Fits everyone.",
+      "Clears Marian. Leaves Hester, Ludo, Quentin.",
+      "Clears nobody new. Leaves Hester, Ludo, Quentin.",
+      "Clears Quentin. Leaves Hester, Ludo.",
+      "Clears nobody new. Leaves Hester, Ludo.",
+      "Clears Hester. Only Ludo remains.",
+      "Clears nobody new. Only Ludo remains."
+    ]
+  },
+  "meta": {
+    "author": "claude (drafted)",
+    "status": "solved",
+    "reviewed_by": null,
+    "reviewed_hash": null
+  }
+}

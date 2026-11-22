@@ -1,0 +1,167 @@
+{
+  "schema_version": 1,
+  "case_id": "lineup-016",
+  "title": "Dead Air",
+  "theme": "sabotage",
+  "difficulty": "easy",
+  "setting": "Radio WKLN, the night of the election broadcast",
+  "crime": {
+    "summary": "The live election night broadcast went silent for eleven minutes at 9:45 p.m. A relay switch had been tampered with.",
+    "time": "9:45 p.m.",
+    "location": "Transmitter room"
+  },
+  "suspects": [
+    {
+      "id": 0,
+      "name": "Priya Anand",
+      "role": "Anchor",
+      "portrait_prompt": "Noir portrait, anchor, Priya Anand, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "I was mid-sentence when the lights went out. I did not plan that.",
+      "attributes": {
+        "on_air_at_the_time": true,
+        "in_control_room_camera": false,
+        "card_swiped_third_floor": false,
+        "owner_abroad": false,
+        "fuse_replaced_by_him": true,
+        "fired_next_week": false
+      }
+    },
+    {
+      "id": 1,
+      "name": "Waldo Nash",
+      "role": "Broadcast engineer",
+      "portrait_prompt": "Noir portrait, broadcast engineer, Waldo Nash, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "I keep this station on the air. Eleven minutes of silence hurts me most.",
+      "attributes": {
+        "on_air_at_the_time": false,
+        "in_control_room_camera": false,
+        "card_swiped_third_floor": true,
+        "owner_abroad": false,
+        "fuse_replaced_by_him": true,
+        "fired_next_week": true
+      }
+    },
+    {
+      "id": 2,
+      "name": "Odette Maier",
+      "role": "Producer",
+      "portrait_prompt": "Noir portrait, producer, Odette Maier, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "I was in the control room counting seconds to the break.",
+      "attributes": {
+        "on_air_at_the_time": false,
+        "in_control_room_camera": true,
+        "card_swiped_third_floor": false,
+        "owner_abroad": false,
+        "fuse_replaced_by_him": false,
+        "fired_next_week": true
+      }
+    },
+    {
+      "id": 3,
+      "name": "Casper Lund",
+      "role": "Station owner",
+      "portrait_prompt": "Noir portrait, station owner, Casper Lund, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "Every minute of dead air costs me ten thousand in advertising.",
+      "attributes": {
+        "on_air_at_the_time": false,
+        "in_control_room_camera": false,
+        "card_swiped_third_floor": true,
+        "owner_abroad": true,
+        "fuse_replaced_by_him": false,
+        "fired_next_week": false
+      }
+    }
+  ],
+  "clues": [
+    {
+      "index": 0,
+      "kind": "context",
+      "text": "A relay switch was flipped to standby and a replacement fuse was seated backwards so the backup transmitter never took over.",
+      "rule": null
+    },
+    {
+      "index": 1,
+      "kind": "context",
+      "text": "The transmitter room is on the third floor and needs a key card. Entry is logged by the card reader outside it.",
+      "rule": null
+    },
+    {
+      "index": 2,
+      "kind": "record",
+      "text": "Priya Anand was on air in the studio at 9:45 p.m., and the studio microphone log has her voice on every second of the earlier segment.",
+      "rule": {
+        "attr": "on_air_at_the_time",
+        "equals": false
+      }
+    },
+    {
+      "index": 3,
+      "kind": "testimony",
+      "text": "Odette Maier was on the control-room camera with three technicians from 9:30 to 10:00 p.m.",
+      "rule": {
+        "attr": "in_control_room_camera",
+        "equals": false
+      }
+    },
+    {
+      "index": 4,
+      "kind": "record",
+      "text": "Only two cards opened the transmitter room that evening: the engineer's and the owner's master card.",
+      "rule": {
+        "attr": "card_swiped_third_floor",
+        "equals": true
+      }
+    },
+    {
+      "index": 5,
+      "kind": "record",
+      "text": "Casper Lund was in Lisbon on a video call with investors from 9:00 to 10:30 p.m., and the call log proves it.",
+      "rule": {
+        "attr": "owner_abroad",
+        "equals": false
+      }
+    },
+    {
+      "index": 6,
+      "kind": "physical",
+      "text": "The backwards fuse bears a smudge of grease that matches a tube used only by the engineer, and the anchor's hairspray.",
+      "rule": {
+        "attr": "fuse_replaced_by_him",
+        "equals": true
+      }
+    },
+    {
+      "index": 7,
+      "kind": "motive",
+      "text": "An HR letter dated tomorrow lists the engineer and the producer as being let go after the election.",
+      "rule": {
+        "attr": "fired_next_week",
+        "equals": true
+      }
+    }
+  ],
+  "culprit": 1,
+  "solution": {
+    "explanation": "Priya was on air, Odette on camera and Casper in Lisbon. Only Waldo held the key card, the grease on the fuse and the letter of dismissal.",
+    "clue_notes": [
+      "Scene setter. Fits everyone.",
+      "Scene setter. Fits everyone.",
+      "Clears Priya. Leaves Waldo, Odette, Casper.",
+      "Clears Odette. Leaves Waldo, Casper.",
+      "Clears nobody new. Leaves Waldo, Casper.",
+      "Clears Casper. Only Waldo remains.",
+      "Clears nobody new. Only Waldo remains.",
+      "Clears nobody new. Only Waldo remains."
+    ]
+  },
+  "meta": {
+    "author": "claude (drafted)",
+    "status": "solved",
+    "reviewed_by": null,
+    "reviewed_hash": null
+  }
+}

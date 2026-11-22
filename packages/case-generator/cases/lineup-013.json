@@ -1,0 +1,167 @@
+{
+  "schema_version": 1,
+  "case_id": "lineup-013",
+  "title": "Inside the Greenhouse",
+  "theme": "locked_room",
+  "difficulty": "easy",
+  "setting": "Kettering Botanical Gardens, the orchid house at closing",
+  "crime": {
+    "summary": "A visiting botanist was found dead in the sealed orchid house. The doors were bolted from inside and the vents too small for a person.",
+    "time": "6:30 p.m.",
+    "location": "Orchid house"
+  },
+  "suspects": [
+    {
+      "id": 0,
+      "name": "Isadora Lund",
+      "role": "Garden steward",
+      "portrait_prompt": "Noir portrait, garden steward, Isadora Lund, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "I lock that house myself every night. Tonight I was the one who found him.",
+      "attributes": {
+        "badge_out_at_five": false,
+        "at_lecture_hall": false,
+        "has_thread_and_pin_kit": true,
+        "on_tour_with_group": false,
+        "owned_poison_from_greenhouse": true,
+        "last_seen_with_victim": true
+      }
+    },
+    {
+      "id": 1,
+      "name": "Bartholomew Reyes",
+      "role": "Rival botanist",
+      "portrait_prompt": "Noir portrait, rival botanist, Bartholomew Reyes, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "We competed for the same grant. That does not make me a murderer.",
+      "attributes": {
+        "badge_out_at_five": false,
+        "at_lecture_hall": true,
+        "has_thread_and_pin_kit": true,
+        "on_tour_with_group": false,
+        "owned_poison_from_greenhouse": true,
+        "last_seen_with_victim": false
+      }
+    },
+    {
+      "id": 2,
+      "name": "Cassia Okafor",
+      "role": "Greenhouse volunteer",
+      "portrait_prompt": "Noir portrait, greenhouse volunteer, Cassia Okafor, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "I water the ferns and say hello to the visitors.",
+      "attributes": {
+        "badge_out_at_five": false,
+        "at_lecture_hall": false,
+        "has_thread_and_pin_kit": true,
+        "on_tour_with_group": true,
+        "owned_poison_from_greenhouse": false,
+        "last_seen_with_victim": false
+      }
+    },
+    {
+      "id": 3,
+      "name": "Dag Hollis",
+      "role": "Gardener",
+      "portrait_prompt": "Noir portrait, gardener, Dag Hollis, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "I dig, I plant and I go home at five.",
+      "attributes": {
+        "badge_out_at_five": true,
+        "at_lecture_hall": false,
+        "has_thread_and_pin_kit": false,
+        "on_tour_with_group": false,
+        "owned_poison_from_greenhouse": false,
+        "last_seen_with_victim": true
+      }
+    }
+  ],
+  "clues": [
+    {
+      "index": 0,
+      "kind": "context",
+      "text": "The doors were bolted from inside, but the bolt was left slightly loose, as if reset with a thread or wire from the outside.",
+      "rule": null
+    },
+    {
+      "index": 1,
+      "kind": "context",
+      "text": "A trail of potting soil led from the bench to the door, then stopped, as if the visitor was lifted or the killer wore overshoes.",
+      "rule": null
+    },
+    {
+      "index": 2,
+      "kind": "record",
+      "text": "Dag Hollis clocked out at 5:00 p.m. and the staff car park barrier camera shows his van leaving at 5:04 p.m.",
+      "rule": {
+        "attr": "badge_out_at_five",
+        "equals": false
+      }
+    },
+    {
+      "index": 3,
+      "kind": "testimony",
+      "text": "Bartholomew Reyes gave a talk in the lecture hall from 6:00 to 7:00 p.m. to 60 people who all saw him.",
+      "rule": {
+        "attr": "at_lecture_hall",
+        "equals": false
+      }
+    },
+    {
+      "index": 4,
+      "kind": "physical",
+      "text": "The loosened bolt was reset with a fine loop of thread, which only the steward, the volunteer and the rival botanist had used on the orchids.",
+      "rule": {
+        "attr": "has_thread_and_pin_kit",
+        "equals": true
+      }
+    },
+    {
+      "index": 5,
+      "kind": "record",
+      "text": "Cassia Okafor was guiding a school group through the fern house from 6:00 to 6:45 p.m., with a teacher's sign-in sheet.",
+      "rule": {
+        "attr": "on_tour_with_group",
+        "equals": false
+      }
+    },
+    {
+      "index": 6,
+      "kind": "motive",
+      "text": "The poison is a plant extract found in the potting shed, with the steward and the rival botanist both recorded as having handled it.",
+      "rule": {
+        "attr": "owned_poison_from_greenhouse",
+        "equals": true
+      }
+    },
+    {
+      "index": 7,
+      "kind": "timeline",
+      "text": "The last person seen speaking to the botanist alone was the steward, and the gardener walked past at 4:45 p.m.",
+      "rule": {
+        "attr": "last_seen_with_victim",
+        "equals": true
+      }
+    }
+  ],
+  "culprit": 0,
+  "solution": {
+    "explanation": "Dag had gone home, Bartholomew was on stage and Cassia was with the school group. Only Isadora, the steward, had the thread trick, the poison and was last with the victim.",
+    "clue_notes": [
+      "Scene setter. Fits everyone.",
+      "Scene setter. Fits everyone.",
+      "Clears Dag. Leaves Isadora, Bartholomew, Cassia.",
+      "Clears Bartholomew. Leaves Isadora, Cassia.",
+      "Clears nobody new. Leaves Isadora, Cassia.",
+      "Clears Cassia. Only Isadora remains.",
+      "Clears nobody new. Only Isadora remains.",
+      "Clears nobody new. Only Isadora remains."
+    ]
+  },
+  "meta": {
+    "author": "claude (drafted)",
+    "status": "solved",
+    "reviewed_by": null,
+    "reviewed_hash": null
+  }
+}

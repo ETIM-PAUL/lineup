@@ -1,0 +1,167 @@
+{
+  "schema_version": 1,
+  "case_id": "lineup-004",
+  "title": "The Clockwork Vault",
+  "theme": "heist",
+  "difficulty": "hard",
+  "setting": "Halvorsen Bank, Geneva, the night of the quarterly audit",
+  "crime": {
+    "summary": "Forty gold bars left a sealed time-lock vault between 2:00 and 3:00 a.m. The vault door was never forced and the alarm log shows nothing.",
+    "time": "2:00 to 3:00 a.m.",
+    "location": "Basement vault"
+  },
+  "suspects": [
+    {
+      "id": 0,
+      "name": "Armand Voss",
+      "role": "Branch manager",
+      "portrait_prompt": "Noir portrait, branch manager, Armand Voss, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "I hold one of the two vault keys. I would never put my own career on a ledger.",
+      "attributes": {
+        "badge_out_of_building": true,
+        "on_camera_at_post": false,
+        "knows_lift_override": false,
+        "on_lift_log_at_two": false,
+        "gold_dust_on_gloves": true,
+        "at_desk_when_alarm_reset": false
+      }
+    },
+    {
+      "id": 1,
+      "name": "Odile Marchetti",
+      "role": "Night engineer",
+      "portrait_prompt": "Noir portrait, night engineer, Odile Marchetti, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "I keep the clocks and the cameras running. If something broke, I would be first to say so.",
+      "attributes": {
+        "badge_out_of_building": false,
+        "on_camera_at_post": false,
+        "knows_lift_override": true,
+        "on_lift_log_at_two": true,
+        "gold_dust_on_gloves": true,
+        "at_desk_when_alarm_reset": false
+      }
+    },
+    {
+      "id": 2,
+      "name": "Pavel Ionescu",
+      "role": "Senior auditor",
+      "portrait_prompt": "Noir portrait, senior auditor, Pavel Ionescu, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "I count what is there. I do not take what is there.",
+      "attributes": {
+        "badge_out_of_building": false,
+        "on_camera_at_post": false,
+        "knows_lift_override": true,
+        "on_lift_log_at_two": true,
+        "gold_dust_on_gloves": true,
+        "at_desk_when_alarm_reset": true
+      }
+    },
+    {
+      "id": 3,
+      "name": "Wanda Kessler",
+      "role": "Armed guard",
+      "portrait_prompt": "Noir portrait, armed guard, Wanda Kessler, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "Twelve years on this door and not one incident, until tonight.",
+      "attributes": {
+        "badge_out_of_building": false,
+        "on_camera_at_post": true,
+        "knows_lift_override": false,
+        "on_lift_log_at_two": true,
+        "gold_dust_on_gloves": false,
+        "at_desk_when_alarm_reset": false
+      }
+    }
+  ],
+  "clues": [
+    {
+      "index": 0,
+      "kind": "context",
+      "text": "The time lock opens only between 2:00 and 3:00 a.m. on audit nights, and both vault keys were later found back in their cases.",
+      "rule": null
+    },
+    {
+      "index": 1,
+      "kind": "context",
+      "text": "The bars were removed through the service lift, which logs every use with a staff card.",
+      "rule": null
+    },
+    {
+      "index": 2,
+      "kind": "record",
+      "text": "Armand Voss badged out of the front door at 1:40 a.m. and the bank car park camera shows him driving away.",
+      "rule": {
+        "attr": "badge_out_of_building",
+        "equals": false
+      }
+    },
+    {
+      "index": 3,
+      "kind": "testimony",
+      "text": "Wanda Kessler stood in the lobby camera frame from midnight to 4:00 a.m., never leaving her post.",
+      "rule": {
+        "attr": "on_camera_at_post",
+        "equals": false
+      }
+    },
+    {
+      "index": 4,
+      "kind": "physical",
+      "text": "Only two people know the service-lift override code: the night engineer and the senior auditor.",
+      "rule": {
+        "attr": "knows_lift_override",
+        "equals": true
+      }
+    },
+    {
+      "index": 5,
+      "kind": "record",
+      "text": "The lift log has three cards between 2:00 and 3:00 a.m., and none of them is Armand Voss's.",
+      "rule": {
+        "attr": "on_lift_log_at_two",
+        "equals": true
+      }
+    },
+    {
+      "index": 6,
+      "kind": "physical",
+      "text": "Gold dust on the discarded gloves matches the vault floor. They are a size large, which fits Armand, Odile and Pavel.",
+      "rule": {
+        "attr": "gold_dust_on_gloves",
+        "equals": true
+      }
+    },
+    {
+      "index": 7,
+      "kind": "timeline",
+      "text": "The alarm reset at 2:50 a.m. needed the audit terminal. Pavel Ionescu was in the audit room, and a clerk saw him there.",
+      "rule": {
+        "attr": "at_desk_when_alarm_reset",
+        "equals": false
+      }
+    }
+  ],
+  "culprit": 1,
+  "solution": {
+    "explanation": "Armand left early and Wanda never left the lobby. Odile and Pavel were the only two who knew the lift override and fit the gloves, but Pavel was at the audit terminal when the alarm was reset. Only Odile could have done it.",
+    "clue_notes": [
+      "Scene setter. Fits everyone.",
+      "Scene setter. Fits everyone.",
+      "Clears Armand. Leaves Odile, Pavel, Wanda.",
+      "Clears Wanda. Leaves Odile, Pavel.",
+      "Clears nobody new. Leaves Odile, Pavel.",
+      "Clears nobody new. Leaves Odile, Pavel.",
+      "Clears nobody new. Leaves Odile, Pavel.",
+      "Clears Pavel. Only Odile remains."
+    ]
+  },
+  "meta": {
+    "author": "claude (drafted)",
+    "status": "solved",
+    "reviewed_by": null,
+    "reviewed_hash": null
+  }
+}

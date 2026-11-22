@@ -35,3 +35,6 @@ keys/
 .turbo/
 *.tsbuildinfo
 .anchor/
+
+# Encrypted case secrets (phase 12). Ciphertext only, but still never public.
+vault/

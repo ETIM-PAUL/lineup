@@ -1,0 +1,148 @@
+import { brief, clr, ctx, fit, S } from './helpers';
+
+export const batch1 = [
+  // 004 heist, hard, culprit 1 (Odile, night engineer). Tied with Pavel until the last clue.
+  brief({
+    case_id: 'lineup-004', title: 'The Clockwork Vault', theme: 'heist', difficulty: 'hard',
+    setting: 'Halvorsen Bank, Geneva, the night of the quarterly audit',
+    crime: { summary: 'Forty gold bars left a sealed time-lock vault between 2:00 and 3:00 a.m. The vault door was never forced and the alarm log shows nothing.', time: '2:00 to 3:00 a.m.', location: 'Basement vault' },
+    suspects: [
+      S('Armand Voss', 'Branch manager', 'I hold one of the two vault keys. I would never put my own career on a ledger.'),
+      S('Odile Marchetti', 'Night engineer', 'I keep the clocks and the cameras running. If something broke, I would be first to say so.'),
+      S('Pavel Ionescu', 'Senior auditor', 'I count what is there. I do not take what is there.'),
+      S('Wanda Kessler', 'Armed guard', 'Twelve years on this door and not one incident, until tonight.'),
+    ],
+    culprit: 1,
+    clues: [
+      ctx('The time lock opens only between 2:00 and 3:00 a.m. on audit nights, and both vault keys were later found back in their cases.'),
+      ctx('The bars were removed through the service lift, which logs every use with a staff card.'),
+      clr('record', 'badge_out_of_building', [0], 'Armand Voss badged out of the front door at 1:40 a.m. and the bank car park camera shows him driving away.'),
+      clr('testimony', 'on_camera_at_post', [3], 'Wanda Kessler stood in the lobby camera frame from midnight to 4:00 a.m., never leaving her post.'),
+      fit('physical', 'knows_lift_override', [1, 2], 'Only two people know the service-lift override code: the night engineer and the senior auditor.'),
+      fit('record', 'on_lift_log_at_two', [1, 2, 3], 'The lift log has three cards between 2:00 and 3:00 a.m., and none of them is Armand Voss\'s.'),
+      fit('physical', 'gold_dust_on_gloves', [1, 2, 0], 'Gold dust on the discarded gloves matches the vault floor. They are a size large, which fits Armand, Odile and Pavel.'),
+      clr('timeline', 'at_desk_when_alarm_reset', [2], 'The alarm reset at 2:50 a.m. needed the audit terminal. Pavel Ionescu was in the audit room, and a clerk saw him there.'),
+    ],
+    explanation: 'Armand left early and Wanda never left the lobby. Odile and Pavel were the only two who knew the lift override and fit the gloves, but Pavel was at the audit terminal when the alarm was reset. Only Odile could have done it.',
+  }),
+  // 005 heist, easy, culprit 3 (Hugo, armoured-car driver)
+  brief({
+    case_id: 'lineup-005', title: 'Midnight at the Mint', theme: 'heist', difficulty: 'easy',
+    setting: 'Brightwater Mint, loading dock, shift change',
+    crime: { summary: 'A pallet of uncirculated commemorative coins was loaded into the wrong armoured truck and never reached the vault.', time: '11:50 p.m.', location: 'Loading dock B' },
+    suspects: [
+      S('Ines Calder', 'Dock supervisor', 'I sign every pallet out. My pen does not lie, even when my feet hurt.'),
+      S('Bruno Tavares', 'Forklift operator', 'I move what the paperwork says to move. Nothing more.'),
+      S('Celeste Rowe', 'Security clerk', 'I watch screens all night. I know exactly what people do.'),
+      S('Hugo Lindqvist', 'Armoured-car driver', 'I drive where the dispatch tells me and I park where they tell me to park.'),
+    ],
+    culprit: 3,
+    clues: [
+      ctx('The coin pallet was scanned out of the mint at 11:48 p.m. and its tag was scanned again at 11:52 p.m. at the dock gate, in a truck that never reached the vault.'),
+      ctx('Dispatch records show Truck 12 was sent to the vault and Truck 14 left empty, yet Truck 14 returned 90 pounds heavier.'),
+      clr('record', 'signed_off_shift_early', [0], 'Ines Calder signed her handover sheet at 11:30 p.m. and the turnstile log shows her leaving the site two minutes later.'),
+      clr('testimony', 'seen_at_canteen', [1], 'Three colleagues in the canteen say Bruno Tavares was eating there from 11:40 p.m. until the alarm sounded.'),
+      fit('physical', 'holds_truck_14_key', [3, 2, 0], 'Only Truck 14\'s regular driver, the security clerk and the dock supervisor hold a key to its cargo bay.'),
+      clr('record', 'screen_log_places_her', [2], 'The screen log shows Celeste Rowe\'s workstation locked on camera feed 6 for the whole of the loading window.'),
+      fit('physical', 'weight_ticket_signed', [3, 0], 'The weight ticket for Truck 14\'s return was signed by the driver and countersigned by the dock supervisor.'),
+      fit('motive', 'bought_coins_collector_forum', [3, 1], 'Posts on a coin-collector forum under two staff names asked about commemorative issues, traced to Hugo and Bruno.'),
+    ],
+    explanation: 'Ines left early, Bruno was in the canteen and Celeste was on the screens. Only Hugo, the regular driver of Truck 14, had the key, signed the weight ticket and posted about the coins.',
+  }),
+  // 006 heist, medium, culprit 0 (Thea, courier)
+  brief({
+    case_id: 'lineup-006', title: 'The Diamond Courier', theme: 'heist', difficulty: 'medium',
+    setting: 'Antwerp to London overnight ferry, car deck and cabin corridor',
+    crime: { summary: 'A courier case holding $3 million in cut diamonds was swapped for an identical case filled with glass before docking.', time: 'Between 1:00 and 4:00 a.m.', location: 'Cabin corridor, deck 5' },
+    suspects: [
+      S('Thea Brandt', 'Courier assistant', 'I carried the case. I know how heavy it is and how little it matters to me.'),
+      S('Marcus Oyelaran', 'Jeweller', 'It is my stock that is gone. Ask yourselves who gains from my ruin.'),
+      S('Livia Sandoval', 'Ship purser', 'I hold the cabin keys. That is why you will check my story twice.'),
+      S('Dmitri Falk', 'Insurance assessor', 'I came aboard to verify the stones, not to lose them.'),
+    ],
+    culprit: 0,
+    clues: [
+      ctx('The courier case was locked in the cabin safe at 12:30 a.m. and was found at 4:15 a.m. holding a plain glass copy.'),
+      ctx('The copy was a matching case with the same serial plate, which could only have been made from a photograph taken in port.'),
+      clr('testimony', 'in_medical_bay', [1], 'Marcus Oyelaran was in the ship\'s medical bay from 12:45 to 4:00 a.m. with a doctor\'s note and a nurse who stayed with him.'),
+      fit('record', 'cabin_card_swiped', [0, 2, 3], 'The cabin safe log shows three card swipes in the window: the purser\'s master card, the assessor\'s and the courier assistant\'s.'),
+      clr('record', 'master_card_alibi', [2], 'The purser\'s master card was locked in the bridge key cabinet at 2:00 a.m. and the cabinet camera shows Livia Sandoval signing for it.'),
+      fit('physical', 'photo_of_case_on_phone', [0, 3, 1], 'A phone photo of the case taken in Antwerp port was recovered from three devices: Thea\'s, Dmitri\'s and Marcus\'s.'),
+      clr('testimony', 'at_assessors_table', [3], 'Dmitri Falk was in the late bar playing cards with four passengers until 3:30 a.m., and the bar camera shows it.'),
+      fit('record', 'bought_glass_copy_in_port', [0, 2], 'The glass copy\'s serial plate was engraved in Antwerp by a shop whose receipt names the courier assistant\'s card.'),
+    ],
+    explanation: 'Marcus was in the medical bay, the purser\'s card was locked on the bridge, and Dmitri was in the bar. Thea made the glass copy from the port photo and swiped into the safe.',
+  }),
+  // 007 poisoning, medium, culprit 2 (Bram, gardener)
+  brief({
+    case_id: 'lineup-007', title: 'Tea for Four', theme: 'poisoning', difficulty: 'medium',
+    setting: 'Wexcombe Hall, afternoon tea in the conservatory',
+    crime: { summary: 'Old Miss Pemberton fell ill after the second cup of tea and died that evening. The poison was foxglove extract.', time: '4:10 p.m.', location: 'Conservatory' },
+    suspects: [
+      S('Cora Whitlock', 'Niece', 'Auntie left me the piano. I would rather have had her.'),
+      S('Edwin Hale', 'Solicitor', 'I came to read a will, not to hear one read over a body.'),
+      S('Bram Thorne', 'Head gardener', 'My hands are always dirty. That is the job, not a clue.'),
+      S('Fenella Ash', 'Companion', 'I have poured her tea every day for nine years.'),
+    ],
+    culprit: 2,
+    clues: [
+      ctx('Miss Pemberton took two cups from one pot. The first cup was clean and the second held the foxglove extract, added after the pot was poured.'),
+      ctx('The extract was made from fresh foxglove leaves steeped in alcohol, a method found in the garden shed ledger.'),
+      clr('testimony', 'left_before_second_cup', [1], 'Edwin Hale left for the station at 3:55 p.m. and the station master remembers selling him the 4:02 ticket.'),
+      fit('physical', 'stains_on_cuffs', [2, 3, 0], 'Green-brown stains match foxglove sap on the cuffs of the gardener, the companion and the niece.'),
+      clr('record', 'was_off_estate', [0], 'Cora Whitlock was in the village post office at 4:05 p.m., with a stamped receipt timed 4:07 p.m.'),
+      fit('timeline', 'alone_in_conservatory', [2, 3, 1], 'Between the cups the conservatory was left empty for five minutes with only the companion, the gardener and the solicitor nearby.'),
+      clr('testimony', 'in_pantry_with_cook', [3], 'Fenella Ash was in the pantry with the cook, fetching biscuits, during the five minutes, and the cook confirms it.'),
+      fit('motive', 'wrote_poisoned_ledger', [2], 'The shed ledger entry for the foxglove extract is signed in a hand matching only Bram Thorne.'),
+    ],
+    explanation: 'Edwin had left, Cora was at the post office and Fenella was in the pantry. Only Bram was near the conservatory with sap on his cuffs and he signed the shed ledger entry.',
+  }),
+  // 008 poisoning, hard, culprit 0 (Vivian, hospice nurse)
+  brief({
+    case_id: 'lineup-008', title: 'The Bitter Almond', theme: 'poisoning', difficulty: 'hard',
+    setting: 'Greywater Retirement Home, private dining hall',
+    crime: { summary: 'Retired judge Aurelio Fenn died after a birthday dinner. A lab found cyanide in his almond cake and nowhere else.', time: '8:40 p.m.', location: 'Private dining hall' },
+    suspects: [
+      S('Vivian Cho', 'Hospice nurse', 'I keep people comfortable. I would never choose the opposite.'),
+      S('Julius Brandt', 'Son and heir', 'Dad and I argued. Fathers and sons do. That does not make me a killer.'),
+      S('Ottilie Reyes', 'Baker', 'I made the cake exactly as I always do, with real almonds.'),
+      S('Kurt Almasi', 'Care-home director', 'This is a licensed home. Every dose and every plate is logged.'),
+    ],
+    culprit: 0,
+    clues: [
+      ctx('Judge Fenn ate only one slice of the cake and began to fail within ten minutes. Nobody else at the table was ill.'),
+      ctx('The cyanide was a salt, dissolved in the almond glaze and brushed onto his slice alone.'),
+      clr('record', 'receipt_for_kitchen_pass', [2], 'The kitchen pass log shows Ottilie Reyes left the building at 7:50 p.m., an hour before the glaze was brushed on.'),
+      clr('testimony', 'supervised_all_evening', [3], 'Kurt Almasi was giving the monthly inspector tour from 8:00 to 9:00 p.m., with the inspector at his side.'),
+      fit('physical', 'key_to_medicine_room', [0, 1], 'Only two people had a key to the room where the salt-based pest control was kept: the nurse and the son, who was visiting that week.'),
+      fit('record', 'on_hallway_camera_8_25', [0, 1, 3], 'The hallway camera at 8:25 p.m. shows the nurse, the son and the director passing the dining hall.'),
+      fit('physical', 'residue_on_glaze_brush', [0, 1], 'Salt residue was found on the glaze brush, and a swab of hands matches the nurse and the son.'),
+      clr('record', 'lunch_with_lawyer', [1], 'Julius Brandt was in a video call with his solicitor from 8:15 to 8:50 p.m. and the call log has the exact times.'),
+    ],
+    explanation: 'The baker had left and the director was giving a tour. The nurse and the son were tied through the key and the brush residue, until Julius\'s video call put him on screen at the time. Only Vivian could have glazed the slice.',
+  }),
+  // 009 poisoning, easy, culprit 1 (Sebastian, wine steward)
+  brief({
+    case_id: 'lineup-009', title: 'Cellar Vintage', theme: 'poisoning', difficulty: 'easy',
+    setting: 'Domaine Lacroix, private tasting dinner',
+    crime: { summary: 'Wine critic Marguerite Aubin collapsed after tasting a rare 1961 red. Only her glass was laced with a heavy sedative overdose.', time: '9:20 p.m.', location: 'Tasting room' },
+    suspects: [
+      S('Adelina Cruz', 'Sommelier', 'I selected the wine. I tasted it first and I am perfectly well.'),
+      S('Sebastian Lacroix', 'Estate cellarman', 'I was born in that cellar. Every bottle there is my family.'),
+      S('Roland Peake', 'Rival critic', 'We disagreed in print for twenty years. That is all.'),
+      S('Tamsin Orr', 'Dinner host', 'My name is on the invitation and my reputation is on the table.'),
+    ],
+    culprit: 1,
+    clues: [
+      ctx('The 1961 bottle was opened at 9:00 p.m. and poured at the table. The sedative was in Marguerite\'s glass before the wine was poured.'),
+      ctx('The glasses were polished and set out in the cellar annexe at 8:30 p.m. and carried to the tasting room on a tray.'),
+      clr('record', 'tasted_same_bottle', [0], 'Adelina Cruz drank the same bottle from a separate glass and had a blood test at 10:00 p.m. showing no sedative.'),
+      clr('testimony', 'never_entered_annexe', [2], 'Roland Peake arrived at 9:05 p.m., after the glasses were carried up. The gate log and driver confirm the time.'),
+      fit('physical', 'had_tray_key', [1, 3, 2], 'The glass tray was locked in the annexe and only the cellarman, the host and the rival critic had been given a key that week.'),
+      clr('record', 'host_in_kitchen_log', [3], 'Tamsin Orr signed the kitchen log at 8:25 p.m. and stayed with the chef until the first course went out at 8:55 p.m.'),
+      fit('motive', 'owed_money_by_critic', [1, 0], 'Marguerite\'s review last month cost the estate its biggest buyer. Only the cellarman and the sommelier stood to lose from that.'),
+      fit('physical', 'sedative_prescription', [1, 2], 'The sedative matches a prescription filled in the cellarman\'s name, and a repeat prescription in the rival critic\'s.'),
+    ],
+    explanation: 'Adelina drank the same bottle safely, Roland arrived after the glasses were set, and Tamsin was in the kitchen. Only Sebastian had the tray key, the motive and the prescription.',
+  }),
+];

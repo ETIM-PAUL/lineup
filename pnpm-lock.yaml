@@ -225,7 +225,21 @@ importers:
         specifier: ^5.1.1
         version: 5.1.1(@types/node@20.19.43)(vite@8.3.8(@types/node@20.19.43)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
 
-  packages/case-generator: {}
+  packages/case-generator:
+    dependencies:
+      '@lineup/shared':
+        specifier: workspace:*
+        version: link:../shared
+    devDependencies:
+      '@types/node':
+        specifier: ^22.20.5
+        version: 22.20.5
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
+      vitest:
+        specifier: ^5.1.1
+        version: 5.1.1(@types/node@22.20.5)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15))
 
   packages/shared:
     dependencies:
@@ -245,6 +259,9 @@ importers:
       '@anchor-lang/core':
         specifier: ^1.2.2
         version: 1.2.2(bufferutil@4.2.0)(typescript@5.9.3)
+      '@lineup/backend':
+        specifier: workspace:*
+        version: link:../services/backend
       '@lineup/shared':
         specifier: workspace:*
         version: link:../packages/shared
@@ -273,9 +290,21 @@ importers:
 
   services/backend:
     dependencies:
+      '@anchor-lang/core':
+        specifier: ^1.2.2
+        version: 1.2.2(bufferutil@4.2.0)(typescript@5.9.3)
+      '@lineup/case-generator':
+        specifier: workspace:*
+        version: link:../../packages/case-generator
       '@lineup/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@magicblock-labs/ephemeral-rollups-sdk':
+        specifier: ^0.20.0
+        version: 0.20.0(bufferutil@4.2.0)
+      '@solana/web3.js':
+        specifier: ^1.99.0
+        version: 1.99.0(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@6.0.6)
     devDependencies:
       '@types/node':
         specifier: ^22.20.5

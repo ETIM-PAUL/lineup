@@ -121,9 +121,21 @@ pub mod lineup {
         reveal_handler(ctx, culprit, salt)
     }
 
+    // ---- Phase 10: VRF case draw
+
+    /// Anyone: ask the VRF to pick the case and the suspect display order for a Scheduled round.
+    pub fn request_case_draw(ctx: Context<RequestCaseDraw>, client_seed: u8) -> Result<()> {
+        request_case_draw_handler(ctx, client_seed)
+    }
+
+    /// VRF program only: apply the randomness to the Draw.
+    pub fn callback_draw_case(ctx: Context<CallbackDrawCase>, randomness: [u8; 32]) -> Result<()> {
+        callback_draw_case_handler(ctx, randomness)
+    }
+
     // ---- Phase 9: Ephemeral Rollup lifecycle
 
-    /// Admin: bind a sealed case to a Scheduled round and create its Market.
+    /// Anyone: bind the drawn case to a Scheduled round and create its Market.
     pub fn open_round(ctx: Context<OpenRound>) -> Result<()> {
         open_round_handler(ctx)
     }

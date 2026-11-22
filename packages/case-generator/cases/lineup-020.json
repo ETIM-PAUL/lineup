@@ -1,0 +1,167 @@
+{
+  "schema_version": 1,
+  "case_id": "lineup-020",
+  "title": "The Gilded Ledger",
+  "theme": "forgery",
+  "difficulty": "hard",
+  "setting": "Hollis & Daughters Bank, a century-old private ledger on display",
+  "crime": {
+    "summary": "A historic ledger entry proving a family's land claim was revealed as forged. The ink, page and binding were all made to look centuries old.",
+    "time": "Over the past year",
+    "location": "Bank archive"
+  },
+  "suspects": [
+    {
+      "id": 0,
+      "name": "Marguerite Hollis",
+      "role": "Archive director",
+      "portrait_prompt": "Noir portrait, archive director, Marguerite Hollis, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "I guard every page in this archive. A forgery here is a stain on my name.",
+      "attributes": {
+        "archive_log_clean": true,
+        "read_under_supervision": false,
+        "rebinding_skill": false,
+        "owns_gall_ink_recipe": true,
+        "paid_for_old_paper": false,
+        "client_files_show_alibi": false
+      }
+    },
+    {
+      "id": 1,
+      "name": "Leopold Strand",
+      "role": "Bookbinder",
+      "portrait_prompt": "Noir portrait, bookbinder, Leopold Strand, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "I rebind old volumes. I know exactly what old paper feels like.",
+      "attributes": {
+        "archive_log_clean": false,
+        "read_under_supervision": false,
+        "rebinding_skill": true,
+        "owns_gall_ink_recipe": true,
+        "paid_for_old_paper": true,
+        "client_files_show_alibi": false
+      }
+    },
+    {
+      "id": 2,
+      "name": "Nerys Cadogan",
+      "role": "Land-claim lawyer",
+      "portrait_prompt": "Noir portrait, land-claim lawyer, Nerys Cadogan, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "My clients benefit from the entry, which is why I want it real.",
+      "attributes": {
+        "archive_log_clean": false,
+        "read_under_supervision": false,
+        "rebinding_skill": true,
+        "owns_gall_ink_recipe": true,
+        "paid_for_old_paper": true,
+        "client_files_show_alibi": true
+      }
+    },
+    {
+      "id": 3,
+      "name": "Osian Pryce",
+      "role": "Historian",
+      "portrait_prompt": "Noir portrait, historian, Osian Pryce, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "I read the ledger last spring. I cannot read a forger's mind.",
+      "attributes": {
+        "archive_log_clean": false,
+        "read_under_supervision": true,
+        "rebinding_skill": false,
+        "owns_gall_ink_recipe": false,
+        "paid_for_old_paper": false,
+        "client_files_show_alibi": false
+      }
+    }
+  ],
+  "clues": [
+    {
+      "index": 0,
+      "kind": "context",
+      "text": "The forged page was inserted into the ledger's binding with period-correct thread and a rebound spine, a job that takes trained hands.",
+      "rule": null
+    },
+    {
+      "index": 1,
+      "kind": "context",
+      "text": "The ink was brewed from oak gall and iron, a recipe that can be found in antiquarian manuals and in two university libraries.",
+      "rule": null
+    },
+    {
+      "index": 2,
+      "kind": "record",
+      "text": "Marguerite Hollis's archive access log shows no private time with the ledger, and a camera covered every minute she was with it.",
+      "rule": {
+        "attr": "archive_log_clean",
+        "equals": false
+      }
+    },
+    {
+      "index": 3,
+      "kind": "record",
+      "text": "Osian Pryce read the ledger only once, under supervision, with a librarian taking notes of the visit.",
+      "rule": {
+        "attr": "read_under_supervision",
+        "equals": false
+      }
+    },
+    {
+      "index": 4,
+      "kind": "physical",
+      "text": "Only two people in the case have ever rebound a volume: the bookbinder, and the lawyer, who trained as a conservator.",
+      "rule": {
+        "attr": "rebinding_skill",
+        "equals": true
+      }
+    },
+    {
+      "index": 5,
+      "kind": "physical",
+      "text": "The oak-gall recipe was borrowed from the university library by three people: the bookbinder, the lawyer and the director.",
+      "rule": {
+        "attr": "owns_gall_ink_recipe",
+        "equals": true
+      }
+    },
+    {
+      "index": 6,
+      "kind": "record",
+      "text": "Receipts for blank eighteenth-century paper were charged to a card belonging to the bookbinder and a second to the lawyer's firm.",
+      "rule": {
+        "attr": "paid_for_old_paper",
+        "equals": true
+      }
+    },
+    {
+      "index": 7,
+      "kind": "testimony",
+      "text": "Nerys Cadogan's billing records show she was in London on the days the page was inserted, and the bindery log shows the binding was done on those days in Bath.",
+      "rule": {
+        "attr": "client_files_show_alibi",
+        "equals": false
+      }
+    }
+  ],
+  "culprit": 1,
+  "solution": {
+    "explanation": "Marguerite's access was always filmed and Osian read the ledger under supervision. Leopold and Nerys were tied on the rebinding skill, the ink recipe and the paper, until the bindery log showed the work was done in Bath while Nerys was in London. Only Leopold could have done it.",
+    "clue_notes": [
+      "Scene setter. Fits everyone.",
+      "Scene setter. Fits everyone.",
+      "Clears Marguerite. Leaves Leopold, Nerys, Osian.",
+      "Clears Osian. Leaves Leopold, Nerys.",
+      "Clears nobody new. Leaves Leopold, Nerys.",
+      "Clears nobody new. Leaves Leopold, Nerys.",
+      "Clears nobody new. Leaves Leopold, Nerys.",
+      "Clears Nerys. Only Leopold remains."
+    ]
+  },
+  "meta": {
+    "author": "claude (drafted)",
+    "status": "solved",
+    "reviewed_by": null,
+    "reviewed_hash": null
+  }
+}

@@ -1,0 +1,167 @@
+{
+  "schema_version": 1,
+  "case_id": "lineup-014",
+  "title": "Tower Room Nine",
+  "theme": "locked_room",
+  "difficulty": "hard",
+  "setting": "Skerry Point Lighthouse, a storm-bound night",
+  "crime": {
+    "summary": "The visiting inspector was found dead in the top room. The only stair was watched from below and the lamp room door was locked from inside.",
+    "time": "About 2:00 a.m.",
+    "location": "Lamp room"
+  },
+  "suspects": [
+    {
+      "id": 0,
+      "name": "Greta Solberg",
+      "role": "Radio operator",
+      "portrait_prompt": "Noir portrait, radio operator, Greta Solberg, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "The storm cut my radio. I was awake all night trying to fix it.",
+      "attributes": {
+        "radio_log_unbroken": true,
+        "seen_by_watcher": false,
+        "knows_gallery_hatch": false,
+        "weathered_oilskin_wet": true,
+        "outside_in_the_storm": false,
+        "boat_ticket_alibi": false
+      }
+    },
+    {
+      "id": 1,
+      "name": "Nils Aarden",
+      "role": "Supply boatman",
+      "portrait_prompt": "Noir portrait, supply boatman, Nils Aarden, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "I came for the delivery and was stuck by the weather like the rest.",
+      "attributes": {
+        "radio_log_unbroken": false,
+        "seen_by_watcher": false,
+        "knows_gallery_hatch": true,
+        "weathered_oilskin_wet": true,
+        "outside_in_the_storm": true,
+        "boat_ticket_alibi": true
+      }
+    },
+    {
+      "id": 2,
+      "name": "Mortimer Pike",
+      "role": "Lighthouse keeper",
+      "portrait_prompt": "Noir portrait, lighthouse keeper, Mortimer Pike, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "I tend that lamp thirty years. I know every hinge in the tower.",
+      "attributes": {
+        "radio_log_unbroken": false,
+        "seen_by_watcher": false,
+        "knows_gallery_hatch": true,
+        "weathered_oilskin_wet": true,
+        "outside_in_the_storm": true,
+        "boat_ticket_alibi": false
+      }
+    },
+    {
+      "id": 3,
+      "name": "Phoebe Landry",
+      "role": "Inspector's assistant",
+      "portrait_prompt": "Noir portrait, inspector's assistant, Phoebe Landry, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "I was at the base of the stair when the lamp went out.",
+      "attributes": {
+        "radio_log_unbroken": false,
+        "seen_by_watcher": true,
+        "knows_gallery_hatch": false,
+        "weathered_oilskin_wet": false,
+        "outside_in_the_storm": false,
+        "boat_ticket_alibi": false
+      }
+    }
+  ],
+  "clues": [
+    {
+      "index": 0,
+      "kind": "context",
+      "text": "The lamp room door was locked from inside, but a second small hatch to the gallery was unbolted, and the gallery railing was wet.",
+      "rule": null
+    },
+    {
+      "index": 1,
+      "kind": "context",
+      "text": "The stair from the ground floor was watched by a lantern at the base, and nobody climbed it between midnight and 3:00 a.m.",
+      "rule": null
+    },
+    {
+      "index": 2,
+      "kind": "record",
+      "text": "Greta Solberg's radio log has an unbroken entry every 10 minutes from midnight to 3:00 a.m., ending with a handwritten signature each time.",
+      "rule": {
+        "attr": "radio_log_unbroken",
+        "equals": false
+      }
+    },
+    {
+      "index": 3,
+      "kind": "testimony",
+      "text": "Phoebe Landry sat at the base of the stair under the lantern from midnight and the keeper's dog never left her side.",
+      "rule": {
+        "attr": "seen_by_watcher",
+        "equals": false
+      }
+    },
+    {
+      "index": 4,
+      "kind": "physical",
+      "text": "The gallery hatch is hidden behind the lamp winch and only the keeper and the supply boatman know where it is.",
+      "rule": {
+        "attr": "knows_gallery_hatch",
+        "equals": true
+      }
+    },
+    {
+      "index": 5,
+      "kind": "physical",
+      "text": "A wet oilskin coat was found on the gallery, a style worn by the keeper, the boatman and the radio operator.",
+      "rule": {
+        "attr": "weathered_oilskin_wet",
+        "equals": true
+      }
+    },
+    {
+      "index": 6,
+      "kind": "timeline",
+      "text": "The gallery can only be reached from outside the tower in the storm, and only the keeper and the boatman went out for the mooring lines.",
+      "rule": {
+        "attr": "outside_in_the_storm",
+        "equals": true
+      }
+    },
+    {
+      "index": 7,
+      "kind": "record",
+      "text": "Nils Aarden's boat was tied at the jetty from midnight, and the harbour master's radio log shows his mooring check-in at 2:10 a.m. from the quay.",
+      "rule": {
+        "attr": "boat_ticket_alibi",
+        "equals": false
+      }
+    }
+  ],
+  "culprit": 2,
+  "solution": {
+    "explanation": "Greta's log and Phoebe's post cleared them. Mortimer and Nils both knew the hatch and went out in the storm, but Nils checked in by radio from the quay at 2:10. Only Mortimer could have used the hatch.",
+    "clue_notes": [
+      "Scene setter. Fits everyone.",
+      "Scene setter. Fits everyone.",
+      "Clears Greta. Leaves Nils, Mortimer, Phoebe.",
+      "Clears Phoebe. Leaves Nils, Mortimer.",
+      "Clears nobody new. Leaves Nils, Mortimer.",
+      "Clears nobody new. Leaves Nils, Mortimer.",
+      "Clears nobody new. Leaves Nils, Mortimer.",
+      "Clears Nils. Only Mortimer remains."
+    ]
+  },
+  "meta": {
+    "author": "claude (drafted)",
+    "status": "solved",
+    "reviewed_by": null,
+    "reviewed_hash": null
+  }
+}

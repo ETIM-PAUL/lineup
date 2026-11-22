@@ -6,14 +6,23 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run --passWithNoTests",
-    "dev": "tsx watch src/index.ts"
+    "dev": "tsx watch src/index.ts",
+    "seal": "tsx src/cli.ts seal",
+    "serve": "tsx src/cli.ts serve"
   },
   "dependencies": {
-    "@lineup/shared": "workspace:*"
+    "@lineup/shared": "workspace:*",
+    "@anchor-lang/core": "^1.2.2",
+    "@magicblock-labs/ephemeral-rollups-sdk": "^0.20.0",
+    "@solana/web3.js": "^1.99.0",
+    "@lineup/case-generator": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",
     "tsx": "^4.23.15",
     "vitest": "^5.1.1"
+  },
+  "exports": {
+    ".": "./src/index.ts"
   }
 }

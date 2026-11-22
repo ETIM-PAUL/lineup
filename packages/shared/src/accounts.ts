@@ -10,6 +10,8 @@ export const SEEDS = {
   position: 'position',
   receipt: 'receipt',
   deny: 'deny',
+  pool: 'pool',
+  draw: 'draw',
 } as const;
 
 /** Account sizes in bytes including the 8-byte discriminator (docs/phase-04 section 4). */
@@ -21,6 +23,8 @@ export const ACCOUNT_SIZES = {
   Position: 171,
   Receipt: 82,
   Deny: 41,
+  Draw: 70,
+  CasePool: 1037,
 } as const;
 
 const s = (v: string) => Buffer.from(v);
@@ -46,5 +50,7 @@ export const pdas = (programId: PublicKey) => {
     receipt: (round: PublicKey, owner: PublicKey) =>
       find([s(SEEDS.receipt), round.toBuffer(), owner.toBuffer()]),
     deny: (wallet: PublicKey) => find([s(SEEDS.deny), wallet.toBuffer()]),
+    pool: () => find([s(SEEDS.pool)]),
+    draw: (round: PublicKey) => find([s(SEEDS.draw), round.toBuffer()]),
   };
 };

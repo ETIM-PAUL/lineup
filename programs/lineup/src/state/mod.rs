@@ -2,6 +2,7 @@
 
 mod case;
 mod config;
+mod draw;
 mod market;
 mod position;
 mod receipt;
@@ -9,6 +10,7 @@ mod round;
 
 pub use case::*;
 pub use config::*;
+pub use draw::*;
 pub use market::*;
 pub use position::*;
 pub use receipt::*;
@@ -36,5 +38,7 @@ mod size_tests {
         assert_eq!(total::<Position>(), 171);
         assert_eq!(total::<Receipt>(), 82);
         assert_eq!(total::<Deny>(), 41);
+        assert_eq!(total::<Draw>(), 70);
+        assert_eq!(total::<CasePool>(), 1037);
     }
 }

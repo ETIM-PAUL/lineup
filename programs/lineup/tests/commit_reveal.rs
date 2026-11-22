@@ -12,6 +12,10 @@ impl Env {
     fn closed_round(&mut self, case_assigned: bool) -> (Pubkey, Pubkey) {
         let (cc, clues) = Self::sealed();
         let admin = self.admin_key();
+        // Some tests call this in a loop with the same case id; start each seal with an empty pool.
+        let _ = self
+            .svm
+            .set_account(addr(&Self::pool_pda()), Default::default());
         self.create_case_with(&admin, cc, clues).unwrap();
         let case_key = self.case_pda();
         let round_id = 7u64;

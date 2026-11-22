@@ -1,0 +1,167 @@
+{
+  "schema_version": 1,
+  "case_id": "lineup-007",
+  "title": "Tea for Four",
+  "theme": "poisoning",
+  "difficulty": "medium",
+  "setting": "Wexcombe Hall, afternoon tea in the conservatory",
+  "crime": {
+    "summary": "Old Miss Pemberton fell ill after the second cup of tea and died that evening. The poison was foxglove extract.",
+    "time": "4:10 p.m.",
+    "location": "Conservatory"
+  },
+  "suspects": [
+    {
+      "id": 0,
+      "name": "Cora Whitlock",
+      "role": "Niece",
+      "portrait_prompt": "Noir portrait, niece, Cora Whitlock, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "Auntie left me the piano. I would rather have had her.",
+      "attributes": {
+        "left_before_second_cup": false,
+        "stains_on_cuffs": true,
+        "was_off_estate": true,
+        "alone_in_conservatory": false,
+        "in_pantry_with_cook": false,
+        "wrote_poisoned_ledger": false
+      }
+    },
+    {
+      "id": 1,
+      "name": "Edwin Hale",
+      "role": "Solicitor",
+      "portrait_prompt": "Noir portrait, solicitor, Edwin Hale, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "I came to read a will, not to hear one read over a body.",
+      "attributes": {
+        "left_before_second_cup": true,
+        "stains_on_cuffs": false,
+        "was_off_estate": false,
+        "alone_in_conservatory": true,
+        "in_pantry_with_cook": false,
+        "wrote_poisoned_ledger": false
+      }
+    },
+    {
+      "id": 2,
+      "name": "Bram Thorne",
+      "role": "Head gardener",
+      "portrait_prompt": "Noir portrait, head gardener, Bram Thorne, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "My hands are always dirty. That is the job, not a clue.",
+      "attributes": {
+        "left_before_second_cup": false,
+        "stains_on_cuffs": true,
+        "was_off_estate": false,
+        "alone_in_conservatory": true,
+        "in_pantry_with_cook": false,
+        "wrote_poisoned_ledger": true
+      }
+    },
+    {
+      "id": 3,
+      "name": "Fenella Ash",
+      "role": "Companion",
+      "portrait_prompt": "Noir portrait, companion, Fenella Ash, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "I have poured her tea every day for nine years.",
+      "attributes": {
+        "left_before_second_cup": false,
+        "stains_on_cuffs": true,
+        "was_off_estate": false,
+        "alone_in_conservatory": true,
+        "in_pantry_with_cook": true,
+        "wrote_poisoned_ledger": false
+      }
+    }
+  ],
+  "clues": [
+    {
+      "index": 0,
+      "kind": "context",
+      "text": "Miss Pemberton took two cups from one pot. The first cup was clean and the second held the foxglove extract, added after the pot was poured.",
+      "rule": null
+    },
+    {
+      "index": 1,
+      "kind": "context",
+      "text": "The extract was made from fresh foxglove leaves steeped in alcohol, a method found in the garden shed ledger.",
+      "rule": null
+    },
+    {
+      "index": 2,
+      "kind": "testimony",
+      "text": "Edwin Hale left for the station at 3:55 p.m. and the station master remembers selling him the 4:02 ticket.",
+      "rule": {
+        "attr": "left_before_second_cup",
+        "equals": false
+      }
+    },
+    {
+      "index": 3,
+      "kind": "physical",
+      "text": "Green-brown stains match foxglove sap on the cuffs of the gardener, the companion and the niece.",
+      "rule": {
+        "attr": "stains_on_cuffs",
+        "equals": true
+      }
+    },
+    {
+      "index": 4,
+      "kind": "record",
+      "text": "Cora Whitlock was in the village post office at 4:05 p.m., with a stamped receipt timed 4:07 p.m.",
+      "rule": {
+        "attr": "was_off_estate",
+        "equals": false
+      }
+    },
+    {
+      "index": 5,
+      "kind": "timeline",
+      "text": "Between the cups the conservatory was left empty for five minutes with only the companion, the gardener and the solicitor nearby.",
+      "rule": {
+        "attr": "alone_in_conservatory",
+        "equals": true
+      }
+    },
+    {
+      "index": 6,
+      "kind": "testimony",
+      "text": "Fenella Ash was in the pantry with the cook, fetching biscuits, during the five minutes, and the cook confirms it.",
+      "rule": {
+        "attr": "in_pantry_with_cook",
+        "equals": false
+      }
+    },
+    {
+      "index": 7,
+      "kind": "motive",
+      "text": "The shed ledger entry for the foxglove extract is signed in a hand matching only Bram Thorne.",
+      "rule": {
+        "attr": "wrote_poisoned_ledger",
+        "equals": true
+      }
+    }
+  ],
+  "culprit": 2,
+  "solution": {
+    "explanation": "Edwin had left, Cora was at the post office and Fenella was in the pantry. Only Bram was near the conservatory with sap on his cuffs and he signed the shed ledger entry.",
+    "clue_notes": [
+      "Scene setter. Fits everyone.",
+      "Scene setter. Fits everyone.",
+      "Clears Edwin. Leaves Cora, Bram, Fenella.",
+      "Clears nobody new. Leaves Cora, Bram, Fenella.",
+      "Clears Cora. Leaves Bram, Fenella.",
+      "Clears nobody new. Leaves Bram, Fenella.",
+      "Clears Fenella. Only Bram remains.",
+      "Clears nobody new. Only Bram remains."
+    ]
+  },
+  "meta": {
+    "author": "claude (drafted)",
+    "status": "solved",
+    "reviewed_by": null,
+    "reviewed_hash": null
+  }
+}

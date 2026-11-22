@@ -1,0 +1,167 @@
+{
+  "schema_version": 1,
+  "case_id": "lineup-019",
+  "title": "A Letter from Lisbon",
+  "theme": "forgery",
+  "difficulty": "medium",
+  "setting": "The Oakhurst estate, reading of a contested will",
+  "crime": {
+    "summary": "A late codicil leaving the family's London house to a charity was shown to be forged. The signature and the notary's stamp were both faked.",
+    "time": "Three weeks ago",
+    "location": "Notary's office"
+  },
+  "suspects": [
+    {
+      "id": 0,
+      "name": "Lavinia Oakhurst",
+      "role": "Widow",
+      "portrait_prompt": "Noir portrait, widow, Lavinia Oakhurst, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "Harold changed his will many times. That is why I never asked to see it.",
+      "attributes": {
+        "abroad_in_march": true,
+        "was_in_court_that_day": false,
+        "light_box_in_office": false,
+        "held_the_stamp_key": true,
+        "stamped_other_docs_same_day": false,
+        "owed_back_taxes": false
+      }
+    },
+    {
+      "id": 1,
+      "name": "Malcolm Oakhurst",
+      "role": "Nephew",
+      "portrait_prompt": "Noir portrait, nephew, Malcolm Oakhurst, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "I contest the codicil, which is the opposite of forging it.",
+      "attributes": {
+        "abroad_in_march": false,
+        "was_in_court_that_day": true,
+        "light_box_in_office": false,
+        "held_the_stamp_key": false,
+        "stamped_other_docs_same_day": false,
+        "owed_back_taxes": true
+      }
+    },
+    {
+      "id": 2,
+      "name": "Nadia Brooks",
+      "role": "Solicitor",
+      "portrait_prompt": "Noir portrait, solicitor, Nadia Brooks, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "I draft documents. I do not sign them for other people.",
+      "attributes": {
+        "abroad_in_march": false,
+        "was_in_court_that_day": false,
+        "light_box_in_office": true,
+        "held_the_stamp_key": true,
+        "stamped_other_docs_same_day": true,
+        "owed_back_taxes": false
+      }
+    },
+    {
+      "id": 3,
+      "name": "Kasimir Dole",
+      "role": "Notary",
+      "portrait_prompt": "Noir portrait, notary, Kasimir Dole, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "My stamp is on every document I witness. Someone used a copy of it.",
+      "attributes": {
+        "abroad_in_march": false,
+        "was_in_court_that_day": false,
+        "light_box_in_office": true,
+        "held_the_stamp_key": true,
+        "stamped_other_docs_same_day": false,
+        "owed_back_taxes": true
+      }
+    }
+  ],
+  "clues": [
+    {
+      "index": 0,
+      "kind": "context",
+      "text": "The codicil is dated 12 March and carries the notary's embossed stamp, but the embossing was made with a rubber copy.",
+      "rule": null
+    },
+    {
+      "index": 1,
+      "kind": "context",
+      "text": "Handwriting experts found the signature traced from an earlier genuine letter, using a light box and a fine nib.",
+      "rule": null
+    },
+    {
+      "index": 2,
+      "kind": "record",
+      "text": "Lavinia Oakhurst was on a cruise from 5 to 25 March, and the ship manifest and port stamps show her at sea.",
+      "rule": {
+        "attr": "abroad_in_march",
+        "equals": false
+      }
+    },
+    {
+      "index": 3,
+      "kind": "testimony",
+      "text": "Malcolm Oakhurst was in court as a witness on 12 March, with a clerk's attendance record for the whole day.",
+      "rule": {
+        "attr": "was_in_court_that_day",
+        "equals": false
+      }
+    },
+    {
+      "index": 4,
+      "kind": "physical",
+      "text": "A light box was bought for the notary's office and a second one for the solicitor's, and only those two offices had one.",
+      "rule": {
+        "attr": "light_box_in_office",
+        "equals": true
+      }
+    },
+    {
+      "index": 5,
+      "kind": "record",
+      "text": "The notary's stamp press is kept in a locked cabinet, with keys held by the notary, the solicitor and the widow.",
+      "rule": {
+        "attr": "held_the_stamp_key",
+        "equals": true
+      }
+    },
+    {
+      "index": 6,
+      "kind": "record",
+      "text": "Nadia Brooks's office diary shows she was in meetings with clients all of 12 March, each signed in at reception.",
+      "rule": {
+        "attr": "stamped_other_docs_same_day",
+        "equals": false
+      }
+    },
+    {
+      "index": 7,
+      "kind": "motive",
+      "text": "The tax authority's letters show the notary and the nephew both owed large back taxes the codicil would have helped to settle.",
+      "rule": {
+        "attr": "owed_back_taxes",
+        "equals": true
+      }
+    }
+  ],
+  "culprit": 3,
+  "solution": {
+    "explanation": "Lavinia was on a cruise, Malcolm was in court and Nadia was with clients. Only Kasimir had the stamp press, the light box and the tax debts.",
+    "clue_notes": [
+      "Scene setter. Fits everyone.",
+      "Scene setter. Fits everyone.",
+      "Clears Lavinia. Leaves Malcolm, Nadia, Kasimir.",
+      "Clears Malcolm. Leaves Nadia, Kasimir.",
+      "Clears nobody new. Leaves Nadia, Kasimir.",
+      "Clears nobody new. Leaves Nadia, Kasimir.",
+      "Clears Nadia. Only Kasimir remains.",
+      "Clears nobody new. Only Kasimir remains."
+    ]
+  },
+  "meta": {
+    "author": "claude (drafted)",
+    "status": "solved",
+    "reviewed_by": null,
+    "reviewed_hash": null
+  }
+}

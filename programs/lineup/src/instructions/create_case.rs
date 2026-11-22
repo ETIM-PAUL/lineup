@@ -2,7 +2,7 @@ use crate::commit::Hash32;
 use crate::constants::*;
 use crate::error::LineupError;
 use crate::events::CaseCreated;
-use crate::state::{Case, CaseStatus, Config};
+use crate::state::{Case, CasePool, CaseStatus, Config};
 use anchor_lang::prelude::*;
 
 #[derive(Accounts)]
@@ -20,6 +20,14 @@ pub struct CreateCase<'info> {
         bump
     )]
     pub case: Account<'info, Case>,
+    #[account(
+        init_if_needed,
+        payer = admin,
+        space = 8 + CasePool::INIT_SPACE,
+        seeds = [POOL_SEED],
+        bump
+    )]
+    pub pool: Account<'info, CasePool>,
     pub system_program: Program<'info, System>,
 }
 
@@ -35,6 +43,11 @@ pub fn create_case_handler(
         Case::commits_valid(&culprit_commit, &clue_commits),
         LineupError::CommitsInvalid
     );
+    let pool = &mut ctx.accounts.pool;
+    if pool.ids.is_empty() && pool.bump == 0 {
+        pool.bump = ctx.bumps.pool;
+    }
+    pool.add(case_id)?;
     let c = &mut ctx.accounts.case;
     c.case_id = case_id;
     c.status = CaseStatus::Available;

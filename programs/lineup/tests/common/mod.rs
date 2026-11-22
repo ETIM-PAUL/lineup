@@ -445,10 +445,37 @@ impl Env {
     }
 
     pub fn sealed() -> (lineup::commit::Hash32, [lineup::commit::Hash32; CLUE_COUNT]) {
-        let id = case_id_from_str(CASE_ID_STR);
+        Self::sealed_for(case_id_from_str(CASE_ID_STR))
+    }
+
+    pub fn sealed_for(
+        id: [u8; 16],
+    ) -> (lineup::commit::Hash32, [lineup::commit::Hash32; CLUE_COUNT]) {
         let clues =
             std::array::from_fn(|i| clue_commit(&id, i as u8, &clue_salt(i), TEXTS[i].as_bytes()));
         (culprit_commit(&id, CULPRIT, &CULPRIT_SALT), clues)
+    }
+
+    pub fn pool_pda() -> Pubkey {
+        Pubkey::find_program_address(&[POOL_SEED], &lineup::ID).0
+    }
+
+    pub fn draw_pda(round: &Pubkey) -> Pubkey {
+        Pubkey::find_program_address(&[DRAW_SEED, round.as_ref()], &lineup::ID).0
+    }
+
+    /// Writes the Draw the VRF callback would have produced (the real callback is covered in tests/draw.rs).
+    pub fn set_draw(&mut self, round: Pubkey, state: DrawState, case_id: [u8; 16]) {
+        let (_, bump) = Pubkey::find_program_address(&[DRAW_SEED, round.as_ref()], &lineup::ID);
+        let d = Draw {
+            round,
+            state,
+            case_id,
+            order: [2, 0, 3, 1],
+            requested_at: 0,
+            bump,
+        };
+        self.write(&Self::draw_pda(&round), &d);
     }
 
     pub fn case_pda(&self) -> Pubkey {
@@ -465,6 +492,7 @@ impl Env {
             admin: pk(&signer.pubkey()),
             config: self.config,
             case: self.case_pda(),
+            pool: Self::pool_pda(),
             system_program: anchor_lang::system_program::ID,
         }
         .to_account_metas(None);

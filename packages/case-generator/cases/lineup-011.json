@@ -1,0 +1,167 @@
+{
+  "schema_version": 1,
+  "case_id": "lineup-011",
+  "title": "Frame Without a Face",
+  "theme": "missing_painting",
+  "difficulty": "hard",
+  "setting": "Ashgrove Museum, Dutch masters wing, during a refit",
+  "crime": {
+    "summary": "A portrait was cut from its frame during a night of building works. Contractors, staff and a consultant all had access.",
+    "time": "About 1:00 a.m.",
+    "location": "Dutch masters wing"
+  },
+  "suspects": [
+    {
+      "id": 0,
+      "name": "Agnes Vickery",
+      "role": "Registrar",
+      "portrait_prompt": "Noir portrait, registrar, Agnes Vickery, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "Every object has a number and a paper trail. This one has an empty frame.",
+      "attributes": {
+        "permit_denied_for_wing": false,
+        "on_ladder_camera": false,
+        "wing_door_opened_1am": true,
+        "blade_cut_matches_tool": true,
+        "alone_in_wing": true,
+        "tool_returned_receipt": true
+      }
+    },
+    {
+      "id": 1,
+      "name": "Bertil Nakamura",
+      "role": "Site foreman",
+      "portrait_prompt": "Noir portrait, site foreman, Bertil Nakamura, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "My crew wears hi-vis and boots. We stand out in a museum.",
+      "attributes": {
+        "permit_denied_for_wing": true,
+        "on_ladder_camera": false,
+        "wing_door_opened_1am": false,
+        "blade_cut_matches_tool": false,
+        "alone_in_wing": false,
+        "tool_returned_receipt": false
+      }
+    },
+    {
+      "id": 2,
+      "name": "Colette Dufresne",
+      "role": "Lighting designer",
+      "portrait_prompt": "Noir portrait, lighting designer, Colette Dufresne, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "I was up a ladder all night. If I saw anything it was the ceiling.",
+      "attributes": {
+        "permit_denied_for_wing": false,
+        "on_ladder_camera": true,
+        "wing_door_opened_1am": false,
+        "blade_cut_matches_tool": false,
+        "alone_in_wing": false,
+        "tool_returned_receipt": false
+      }
+    },
+    {
+      "id": 3,
+      "name": "Rafferty Quinn",
+      "role": "Security consultant",
+      "portrait_prompt": "Noir portrait, security consultant, Rafferty Quinn, moody lighting, painterly",
+      "portrait": null,
+      "opening_statement": "I wrote the security plan, which is why I know where it fails.",
+      "attributes": {
+        "permit_denied_for_wing": false,
+        "on_ladder_camera": false,
+        "wing_door_opened_1am": true,
+        "blade_cut_matches_tool": true,
+        "alone_in_wing": true,
+        "tool_returned_receipt": false
+      }
+    }
+  ],
+  "clues": [
+    {
+      "index": 0,
+      "kind": "context",
+      "text": "The portrait was cut with a straight blade along the inner edge of the frame and the canvas was rolled, not folded.",
+      "rule": null
+    },
+    {
+      "index": 1,
+      "kind": "context",
+      "text": "Works permits show seven people on site that night, but only four were issued access to the Dutch masters wing.",
+      "rule": null
+    },
+    {
+      "index": 2,
+      "kind": "record",
+      "text": "Bertil Nakamura's crew permit covered the loading bay and the plant room only, and his badge never opened the wing doors.",
+      "rule": {
+        "attr": "permit_denied_for_wing",
+        "equals": false
+      }
+    },
+    {
+      "index": 3,
+      "kind": "testimony",
+      "text": "Colette Dufresne is on the ceiling camera in the atrium from 12:20 to 1:40 a.m. as she re-aimed the spotlights.",
+      "rule": {
+        "attr": "on_ladder_camera",
+        "equals": false
+      }
+    },
+    {
+      "index": 4,
+      "kind": "record",
+      "text": "The wing door log shows two badge opens between 12:55 and 1:05 a.m.: the registrar's and the consultant's.",
+      "rule": {
+        "attr": "wing_door_opened_1am",
+        "equals": true
+      }
+    },
+    {
+      "index": 5,
+      "kind": "physical",
+      "text": "The cut marks match a conservation mat knife, a tool carried by the registrar and issued to the consultant for the audit.",
+      "rule": {
+        "attr": "blade_cut_matches_tool",
+        "equals": true
+      }
+    },
+    {
+      "index": 6,
+      "kind": "timeline",
+      "text": "The registrar and the consultant were the only two people to enter the wing during the hour, with no escort on either.",
+      "rule": {
+        "attr": "alone_in_wing",
+        "equals": true
+      }
+    },
+    {
+      "index": 7,
+      "kind": "record",
+      "text": "Agnes Vickery's mat knife was in the registry tool cabinet at 12:50 a.m. and a sealed tamper tag was still intact at 6:00 a.m.",
+      "rule": {
+        "attr": "tool_returned_receipt",
+        "equals": false
+      }
+    }
+  ],
+  "culprit": 3,
+  "solution": {
+    "explanation": "Bertil's badge never opened the wing, Colette was on camera on the ceiling, and Agnes's tool was sealed in the cabinet. Only Rafferty entered the wing with the knife the cut matches.",
+    "clue_notes": [
+      "Scene setter. Fits everyone.",
+      "Scene setter. Fits everyone.",
+      "Clears Bertil. Leaves Agnes, Colette, Rafferty.",
+      "Clears Colette. Leaves Agnes, Rafferty.",
+      "Clears nobody new. Leaves Agnes, Rafferty.",
+      "Clears nobody new. Leaves Agnes, Rafferty.",
+      "Clears nobody new. Leaves Agnes, Rafferty.",
+      "Clears Agnes. Only Rafferty remains."
+    ]
+  },
+  "meta": {
+    "author": "claude (drafted)",
+    "status": "solved",
+    "reviewed_by": null,
+    "reviewed_hash": null
+  }
+}

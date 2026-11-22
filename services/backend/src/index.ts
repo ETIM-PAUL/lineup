@@ -1,4 +1,13 @@
 import { ROUND_LENGTH_SECS } from '@lineup/shared';
 
-// Phase 12 fills this in: case sealing and the clue release service.
-console.log(`lineup backend stub (round length ${ROUND_LENGTH_SECS}s)`);
+export * from './keeper/decide';
+export * from './keeper/keeper';
+export * from './keeper/solana';
+export * from './cases/vault';
+export * from './cases/release';
+export * from './cases/sealing';
+export * from './cases/bundle';
+export * from './cases/server';
+export * from './cases/chain';
+
+if (process.argv[1]?.endsWith('index.ts')) console.log(`lineup backend (round length ${ROUND_LENGTH_SECS}s). Commands: pnpm --filter @lineup/backend seal | serve`);
