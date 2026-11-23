@@ -56,7 +56,7 @@ Endpoints (from `packages/shared/src/endpoints.ts`): Solana devnet `https://api.
 ## Trust assumptions
 
 - The operator seals every case and holds the secret needed to reveal it. It cannot touch deposits, but it can decline
-  to reveal, which turns a round into a full refund after 10 minutes. Nobody loses a deposit; a win can be cancelled.
+  to reveal, which turns a round into a full refund after 10 minutes. Nobody loses a deposit; a win can be cancelled. The operator posts a bond that is paid to the round's players when that happens.
 - Trading and settlement run on one MagicBlock validator, pinned in the config. Its committed state is trusted.
 - The case draw uses the MagicBlock VRF oracle.
 - The admin can pause new rounds and bar wallets. Neither blocks claims or refunds.

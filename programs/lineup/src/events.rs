@@ -73,6 +73,8 @@ pub struct Refunded {
     pub round: Pubkey,
     pub owner: Pubkey,
     pub amount: u64,
+    /// Extra paid from the operator's bond because the round was never revealed.
+    pub bonus: u64,
 }
 
 #[event]

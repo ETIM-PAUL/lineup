@@ -1,7 +1,7 @@
 use crate::constants::*;
 use crate::error::LineupError;
 use crate::math::seed_amount;
-use crate::state::{Config, Round, RoundState};
+use crate::state::{Bond, Config, Round, RoundBond, RoundState};
 use anchor_lang::prelude::*;
 use anchor_spl::token::{self, Mint, Token, TokenAccount, Transfer};
 
@@ -20,9 +20,9 @@ pub struct CreateRound<'info> {
         seeds = [ROUND_SEED, config.next_round_id.to_le_bytes().as_ref()],
         bump
     )]
-    pub round: Account<'info, Round>,
+    pub round: Box<Account<'info, Round>>,
     #[account(address = config.usdc_mint @ LineupError::BadConfig)]
-    pub usdc_mint: Account<'info, Mint>,
+    pub usdc_mint: Box<Account<'info, Mint>>,
     /// One USDC vault per round, owned by the Round PDA, so rounds can never share or leak funds.
     #[account(
         init,
@@ -32,14 +32,27 @@ pub struct CreateRound<'info> {
         token::mint = usdc_mint,
         token::authority = round
     )]
-    pub vault: Account<'info, TokenAccount>,
+    pub vault: Box<Account<'info, TokenAccount>>,
     #[account(
         mut,
         address = config.treasury @ LineupError::BadConfig,
         token::mint = usdc_mint,
         token::authority = admin
     )]
-    pub treasury: Account<'info, TokenAccount>,
+    pub treasury: Box<Account<'info, TokenAccount>>,
+    /// The operator's bond. Each round pledges part of it, and players get it if the round is never revealed.
+    #[account(mut, seeds = [BOND_SEED], bump = bond.bump)]
+    pub bond: Box<Account<'info, Bond>>,
+    #[account(seeds = [BOND_VAULT_SEED], bump = bond.vault_bump)]
+    pub bond_vault: Box<Account<'info, TokenAccount>>,
+    #[account(
+        init,
+        payer = admin,
+        space = 8 + RoundBond::INIT_SPACE,
+        seeds = [ROUND_BOND_SEED, round.key().as_ref()],
+        bump
+    )]
+    pub round_bond: Box<Account<'info, RoundBond>>,
     pub token_program: Program<'info, Token>,
     pub system_program: Program<'info, System>,
 }
@@ -49,6 +62,19 @@ pub fn create_round_handler(ctx: Context<CreateRound>, start_ts: i64) -> Result<
     let config = &mut ctx.accounts.config;
     require!(!config.paused, LineupError::Paused);
     require!(start_ts >= now, LineupError::StartInPast);
+
+    let pledge = ctx.accounts.bond.per_round;
+    require!(
+        ctx.accounts
+            .bond
+            .pledge(ctx.accounts.bond_vault.amount, pledge),
+        LineupError::BondTooLow
+    );
+    let rb = &mut ctx.accounts.round_bond;
+    rb.round = ctx.accounts.round.key();
+    rb.pledge = pledge;
+    rb.left = pledge;
+    rb.bump = ctx.bumps.round_bond;
 
     let seed = seed_amount(config.b_usdc).ok_or(LineupError::Overflow)?;
     token::transfer(

@@ -1,5 +1,6 @@
 //! Account layouts from docs/phase-04. Sizes include the 8-byte discriminator and are pinned in tests.
 
+mod bond;
 mod case;
 mod case_file;
 mod config;
@@ -9,6 +10,7 @@ mod position;
 mod receipt;
 mod round;
 
+pub use bond::*;
 pub use case::*;
 pub use case_file::*;
 pub use config::*;

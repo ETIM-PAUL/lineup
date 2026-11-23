@@ -1,7 +1,7 @@
 use crate::constants::*;
 use crate::error::LineupError;
 use crate::events::CaseRevealed;
-use crate::state::{Case, CaseStatus, Config, RevealOutcome, Round};
+use crate::state::{Bond, Case, CaseStatus, Config, RevealOutcome, Round, RoundBond};
 use anchor_lang::prelude::*;
 
 /// Anyone may call this with the right preimage. It only works on a Closed round, so the answer
@@ -19,6 +19,10 @@ pub struct Reveal<'info> {
         constraint = round.case == case.key() @ LineupError::WrongRound
     )]
     pub round: Account<'info, Round>,
+    #[account(mut, seeds = [BOND_SEED], bump = bond.bump)]
+    pub bond: Account<'info, Bond>,
+    #[account(mut, seeds = [ROUND_BOND_SEED, round.key().as_ref()], bump = round_bond.bump)]
+    pub round_bond: Account<'info, RoundBond>,
 }
 
 pub fn reveal_handler(ctx: Context<Reveal>, culprit: u8, salt: [u8; 32]) -> Result<()> {
@@ -30,6 +34,11 @@ pub fn reveal_handler(ctx: Context<Reveal>, culprit: u8, salt: [u8; 32]) -> Resu
     case.check_reveal(culprit, &salt)?;
     // 2. The round must be Closed. Records the winner (or sends the round to refund if solvency fails).
     let outcome = round.apply_reveal(culprit, now, ctx.accounts.config.claim_window_secs)?;
+
+    // The operator did its part, so the pledge goes back to the bond.
+    let rb = &mut ctx.accounts.round_bond;
+    ctx.accounts.bond.release(rb.left);
+    rb.left = 0;
 
     case.revealed_culprit = culprit;
     case.status = CaseStatus::Revealed;

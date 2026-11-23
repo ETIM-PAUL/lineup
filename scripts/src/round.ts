@@ -269,6 +269,31 @@ async function main() {
   if (cfg.erValidator.toBase58() !== erValidator) throw new Error(`config pins validator ${cfg.erValidator.toBase58()}, expected ${erValidator}`);
   const bUsdc = Number(big(cfg.bUsdc)) / 1e6;
 
+  // The operator's bond: each round pledges BOND_PER_ROUND_USDC of it, and the vault must hold enough to cover it.
+  const bondPerRound = BigInt(Math.round(Number(process.env.BOND_PER_ROUND_USDC ?? 10) * 1e6));
+  if (!(await base.getAccountInfo(P.bond()[0]))) {
+    await sendBase(base, [admin], [
+      await build(baseProg, 'initBond', [new BN(bondPerRound.toString())], {
+        admin: admin.publicKey, config: configPda, bond: P.bond()[0], usdcMint: mint, bondVault: P.bondVault()[0],
+        tokenProgram: TOKEN_PROGRAM_ID, systemProgram: SystemProgram.programId,
+      }),
+    ]);
+    console.log('bond created');
+  }
+  {
+    const have = (await getAccount(base, P.bondVault()[0])).amount;
+    const bondAcc = (await (baseProg.account as any).bond.fetch(P.bond()[0])) as { reserved: BN };
+    const need = BigInt(bondAcc.reserved.toString()) + bondPerRound;
+    if (have < need) {
+      await sendBase(base, [admin], [
+        await build(baseProg, 'fundBond', [new BN((need - have + bondPerRound).toString())], {
+          admin: admin.publicKey, config: configPda, from: treasury, bondVault: P.bondVault()[0], bond: P.bond()[0], tokenProgram: TOKEN_PROGRAM_ID,
+        }),
+      ]);
+      console.log(`funded the bond to cover ${Number(bondPerRound) / 1e6} USDC per round`);
+    }
+  }
+
   const fixture = JSON.parse(readFileSync(resolve(ROOT, 'packages/case-generator/cases/lineup-001.json'), 'utf8')) as {
     culprit: number;
     clues: { index: number; text: string }[];
@@ -334,6 +359,7 @@ async function main() {
   await sendBase(base, [admin], [
     await build(baseProg, 'createRound', [new BN(startTs)], {
       admin: admin.publicKey, config: configPda, round: roundPda, usdcMint: mint, vault: vaultPda, treasury,
+      bond: P.bond()[0], bondVault: P.bondVault()[0], roundBond: P.roundBond(roundPda)[0],
       tokenProgram: TOKEN_PROGRAM_ID, systemProgram: SystemProgram.programId,
     }),
   ]);

@@ -51,6 +51,28 @@ pub mod lineup {
         allow_wallet_handler(ctx, wallet)
     }
 
+    // ---- Operator bond: pays players when a round is never revealed
+
+    /// Admin, once: create the bond vault. `per_round` is pledged by every new round.
+    pub fn init_bond(ctx: Context<InitBond>, per_round: u64) -> Result<()> {
+        init_bond_handler(ctx, per_round)
+    }
+
+    /// Admin: add USDC to the bond.
+    pub fn fund_bond(ctx: Context<FundBond>, amount: u64) -> Result<()> {
+        fund_bond_handler(ctx, amount)
+    }
+
+    /// Admin: change the pledge for new rounds.
+    pub fn set_bond_per_round(ctx: Context<SetBondPerRound>, per_round: u64) -> Result<()> {
+        set_bond_per_round_handler(ctx, per_round)
+    }
+
+    /// Admin: withdraw bond that no open round has pledged.
+    pub fn withdraw_bond(ctx: Context<WithdrawBond>, amount: u64) -> Result<()> {
+        withdraw_bond_handler(ctx, amount)
+    }
+
     /// Admin seals a case: culprit hash plus one hash per clue.
     pub fn create_case(
         ctx: Context<CreateCase>,

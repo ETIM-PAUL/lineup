@@ -285,8 +285,54 @@ impl Env {
         args.treasury = treasury;
         args.usdc_mint = mint;
         self.init_config(args).unwrap();
+        self.init_bond(&mint, 0).unwrap();
         self.set_time(500);
         World { mint, treasury }
+    }
+
+    pub fn bond_pda() -> Pubkey {
+        Pubkey::find_program_address(&[BOND_SEED], &lineup::ID).0
+    }
+
+    pub fn bond_vault_pda() -> Pubkey {
+        Pubkey::find_program_address(&[BOND_VAULT_SEED], &lineup::ID).0
+    }
+
+    pub fn round_bond_pda(round: &Pubkey) -> Pubkey {
+        Pubkey::find_program_address(&[ROUND_BOND_SEED, round.as_ref()], &lineup::ID).0
+    }
+
+    /// Creates the bond and its vault. `per_round` 0 keeps the bond switched off for the older tests.
+    pub fn init_bond(&mut self, mint: &Pubkey, per_round: u64) -> Result<(), u32> {
+        let metas = lineup::accounts::InitBond {
+            admin: pk(&self.admin.pubkey()),
+            config: self.config,
+            bond: Self::bond_pda(),
+            usdc_mint: *mint,
+            bond_vault: Self::bond_vault_pda(),
+            token_program: anchor_spl::token::ID,
+            system_program: anchor_lang::system_program::ID,
+        }
+        .to_account_metas(None);
+        let ix = Self::ix(lineup::instruction::InitBond { per_round }.data(), metas);
+        let admin = self.admin_key();
+        self.send(ix, &[&admin])
+    }
+
+    /// The admin puts `amount` of the treasury's USDC into the bond.
+    pub fn fund_bond(&mut self, w: &World, amount: u64) -> Result<(), u32> {
+        let metas = lineup::accounts::FundBond {
+            admin: pk(&self.admin.pubkey()),
+            config: self.config,
+            from: w.treasury,
+            bond_vault: Self::bond_vault_pda(),
+            bond: Self::bond_pda(),
+            token_program: anchor_spl::token::ID,
+        }
+        .to_account_metas(None);
+        let ix = Self::ix(lineup::instruction::FundBond { amount }.data(), metas);
+        let admin = self.admin_key();
+        self.send(ix, &[&admin])
     }
 
     pub fn round_pda(id: u64) -> Pubkey {
@@ -328,6 +374,9 @@ impl Env {
             usdc_mint: w.mint,
             vault: Self::vault_pda(&round),
             treasury: w.treasury,
+            bond: Self::bond_pda(),
+            bond_vault: Self::bond_vault_pda(),
+            round_bond: Self::round_bond_pda(&round),
             token_program: anchor_spl::token::ID,
             system_program: anchor_lang::system_program::ID,
         }
@@ -519,6 +568,8 @@ impl Env {
             config: self.config,
             case,
             round,
+            bond: Self::bond_pda(),
+            round_bond: Self::round_bond_pda(&round),
         }
         .to_account_metas(None);
         let ix = Self::ix(lineup::instruction::Reveal { culprit, salt }.data(), metas);

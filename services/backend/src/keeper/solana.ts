@@ -189,6 +189,8 @@ export class SolanaChain implements Chain {
             config: this.config,
             case: r.case as PublicKey,
             round: this.round,
+            bond: this.P.bond()[0],
+            roundBond: this.P.roundBond(this.round)[0],
           }),
         ]));
       }

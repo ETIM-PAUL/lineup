@@ -1,7 +1,7 @@
 use crate::constants::*;
 use crate::error::LineupError;
 use crate::events::Swept;
-use crate::state::{Config, Round};
+use crate::state::{Bond, Config, Round, RoundBond};
 use anchor_lang::prelude::*;
 use anchor_spl::token::{self, CloseAccount, Token, TokenAccount, Transfer};
 
@@ -21,6 +21,10 @@ pub struct Sweep<'info> {
     /// CHECK: receives the vault's rent. Pinned to the admin so a caller cannot redirect it.
     #[account(mut, address = config.admin @ LineupError::Unauthorized)]
     pub rent_destination: UncheckedAccount<'info>,
+    #[account(mut, seeds = [BOND_SEED], bump = bond.bump)]
+    pub bond: Account<'info, Bond>,
+    #[account(mut, seeds = [ROUND_BOND_SEED, round.key().as_ref()], bump = round_bond.bump)]
+    pub round_bond: Account<'info, RoundBond>,
     pub token_program: Program<'info, Token>,
 }
 
@@ -28,6 +32,10 @@ pub fn sweep_handler(ctx: Context<Sweep>) -> Result<()> {
     let now = Clock::get()?.unix_timestamp;
     let round = &mut ctx.accounts.round;
     round.settle(now)?;
+    // Whatever players did not collect from the pledge goes back to the bond.
+    let rb = &mut ctx.accounts.round_bond;
+    ctx.accounts.bond.release(rb.left);
+    rb.left = 0;
 
     let id = round.round_id.to_le_bytes();
     let bump = [round.bump];

@@ -1,7 +1,7 @@
 use crate::constants::*;
 use crate::error::LineupError;
 use crate::events::{RefundOpened, Refunded};
-use crate::state::{Config, Receipt, Round};
+use crate::state::{Bond, Config, Receipt, Round, RoundBond};
 use anchor_lang::prelude::*;
 use anchor_spl::token::{self, Token, TokenAccount, Transfer};
 
@@ -48,6 +48,12 @@ pub struct Refund<'info> {
         constraint = !receipt.settled @ LineupError::AlreadySettled
     )]
     pub receipt: Box<Account<'info, Receipt>>,
+    #[account(mut, seeds = [BOND_SEED], bump = bond.bump)]
+    pub bond: Box<Account<'info, Bond>>,
+    #[account(mut, seeds = [BOND_VAULT_SEED], bump = bond.vault_bump)]
+    pub bond_vault: Box<Account<'info, TokenAccount>>,
+    #[account(mut, seeds = [ROUND_BOND_SEED, round.key().as_ref()], bump = round_bond.bump)]
+    pub round_bond: Box<Account<'info, RoundBond>>,
     pub token_program: Program<'info, Token>,
 }
 
@@ -73,10 +79,31 @@ pub fn refund_handler(ctx: Context<Refund>) -> Result<()> {
         ),
         amount,
     )?;
+    // A round that ended in refund without a reveal pays its players from the operator's bond, by deposit.
+    // (A reveal empties `left`, so a refund after a reveal, for example a solvency refund, pays no bonus.)
+    let bonus = ctx.accounts.round_bond.share(amount, round.total_deposited);
+    if bonus > 0 {
+        ctx.accounts.round_bond.left -= bonus;
+        ctx.accounts.bond.release(bonus);
+        let bond_seeds: &[&[u8]] = &[BOND_SEED, &[ctx.accounts.bond.bump]];
+        token::transfer(
+            CpiContext::new_with_signer(
+                ctx.accounts.token_program.key(),
+                Transfer {
+                    from: ctx.accounts.bond_vault.to_account_info(),
+                    to: ctx.accounts.player_usdc.to_account_info(),
+                    authority: ctx.accounts.bond.to_account_info(),
+                },
+                &[bond_seeds],
+            ),
+            bonus,
+        )?;
+    }
     emit!(Refunded {
         round: round.key(),
         owner: ctx.accounts.player.key(),
-        amount
+        amount,
+        bonus
     });
     Ok(())
 }

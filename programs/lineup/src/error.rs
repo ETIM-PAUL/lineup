@@ -69,4 +69,8 @@ pub enum LineupError {
     WrongCollection,
     #[msg("The metadata URL is too long")]
     UriTooLong,
+    #[msg("The bond does not cover another round")]
+    BondTooLow,
+    #[msg("That much of the bond is locked behind open rounds")]
+    BondLocked,
 }

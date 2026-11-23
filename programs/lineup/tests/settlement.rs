@@ -29,7 +29,16 @@ struct Game {
 
 impl Env {
     fn game(&mut self) -> Game {
+        self.game_bonded(0)
+    }
+
+    /// A game whose round pledges `bond` USDC of the operator's bond (and the bond holds twice that).
+    fn game_bonded(&mut self, bond: u64) -> Game {
         let w = self.world(TREASURY_USDC);
+        if bond > 0 {
+            self.set_bond_per_round(bond).unwrap();
+            self.fund_bond(&w, 2 * bond).unwrap();
+        }
         let round = self.create_round(&w);
         self.set_time(600);
         let mut players = vec![];
@@ -124,6 +133,40 @@ impl Env {
         self.send(ix, &[&admin])
     }
 
+    fn set_bond_per_round(&mut self, per_round: u64) -> Result<(), u32> {
+        let metas = lineup::accounts::SetBondPerRound {
+            admin: pk(&self.admin.pubkey()),
+            config: self.config,
+            bond: Env::bond_pda(),
+        }
+        .to_account_metas(None);
+        let ix = Env::ix(
+            lineup::instruction::SetBondPerRound { per_round }.data(),
+            metas,
+        );
+        let admin = self.admin_key();
+        self.send(ix, &[&admin])
+    }
+
+    fn withdraw_bond(&mut self, w: &World, amount: u64) -> Result<(), u32> {
+        let metas = lineup::accounts::WithdrawBond {
+            admin: pk(&self.admin.pubkey()),
+            config: self.config,
+            bond: Env::bond_pda(),
+            bond_vault: Env::bond_vault_pda(),
+            treasury: w.treasury,
+            token_program: anchor_spl::token::ID,
+        }
+        .to_account_metas(None);
+        let ix = Env::ix(lineup::instruction::WithdrawBond { amount }.data(), metas);
+        let admin = self.admin_key();
+        self.send(ix, &[&admin])
+    }
+
+    fn bond(&self) -> Bond {
+        self.read(&Env::bond_pda())
+    }
+
     fn open_refund(&mut self, round: Pubkey) -> Result<(), u32> {
         let metas = lineup::accounts::OpenRefund {
             config: self.config,
@@ -143,6 +186,9 @@ impl Env {
             vault: Env::vault_pda(&round),
             player_usdc: usdc,
             receipt: Env::receipt_pda(&round, &player),
+            bond: Env::bond_pda(),
+            bond_vault: Env::bond_vault_pda(),
+            round_bond: Env::round_bond_pda(&round),
             token_program: anchor_spl::token::ID,
         }
         .to_account_metas(None);
@@ -174,6 +220,8 @@ impl Env {
             vault: Env::vault_pda(&round),
             treasury,
             rent_destination,
+            bond: Env::bond_pda(),
+            round_bond: Env::round_bond_pda(&round),
             token_program: anchor_spl::token::ID,
         }
         .to_account_metas(None);
@@ -744,4 +792,160 @@ fn positions_can_only_be_closed_after_a_refund_or_settlement() {
     .to_account_metas(None);
     let ix = Env::ix(lineup::instruction::ClosePosition {}.data(), metas);
     assert_eq!(e.send(ix, &[other]), Err(SEEDS_MISMATCH));
+}
+
+// ---- operator bond
+
+const BOND: u64 = 40 * U;
+
+#[test]
+fn a_round_pledges_part_of_the_bond_and_the_pledge_cannot_be_withdrawn() {
+    let Some(mut e) = Env::new() else { return };
+    let g = e.game_bonded(BOND);
+    let rb: RoundBond = e.read(&Env::round_bond_pda(&g.round));
+    assert_eq!((rb.pledge, rb.left), (BOND, BOND));
+    assert_eq!(e.bond().reserved, BOND);
+    let vault = Env::bond_vault_pda();
+    assert_eq!(e.token_balance(&vault), 2 * BOND);
+
+    // Only the unpledged half can leave.
+    assert_eq!(
+        e.withdraw_bond(&g.w, BOND + 1),
+        Err(code(LineupError::BondLocked))
+    );
+    assert_eq!(e.withdraw_bond(&g.w, BOND), Ok(()));
+    assert_eq!(e.token_balance(&vault), BOND);
+    assert_eq!(e.withdraw_bond(&g.w, 1), Err(code(LineupError::BondLocked)));
+
+    // With nothing free, a second round cannot be created.
+    let admin = e.admin_key();
+    assert_eq!(
+        e.create_round_as(&g.w, &admin, START + 1_000),
+        Err(code(LineupError::BondTooLow))
+    );
+    // A stranger cannot touch the bond at all.
+    let stranger = Keypair::new();
+    e.svm.airdrop(&stranger.pubkey(), 1_000_000_000).unwrap();
+    let metas = lineup::accounts::WithdrawBond {
+        admin: pk(&stranger.pubkey()),
+        config: e.config,
+        bond: Env::bond_pda(),
+        bond_vault: vault,
+        treasury: g.w.treasury,
+        token_program: anchor_spl::token::ID,
+    }
+    .to_account_metas(None);
+    let ix = Env::ix(
+        lineup::instruction::WithdrawBond { amount: 1 }.data(),
+        metas,
+    );
+    assert_eq!(
+        e.send(ix, &[&stranger]),
+        Err(code(LineupError::Unauthorized))
+    );
+}
+
+#[test]
+fn a_reveal_releases_the_pledge_and_the_refund_pays_no_bonus_afterwards() {
+    let Some(mut e) = Env::new() else { return };
+    let g = e.game_bonded(BOND);
+    e.trade_script(&g);
+    e.close_market(g.round);
+    e.finalize_close(g.round).unwrap();
+    let case = e.seal_and_assign(g.round);
+    e.reveal(case, g.round, CULPRIT, CULPRIT_SALT).unwrap();
+    assert_eq!(e.bond().reserved, 0);
+    assert_eq!(e.read::<RoundBond>(&Env::round_bond_pda(&g.round)).left, 0);
+    // Everything is free again, so the admin can take it all back.
+    assert_eq!(e.withdraw_bond(&g.w, 2 * BOND), Ok(()));
+}
+
+#[test]
+fn a_round_that_is_never_revealed_pays_its_players_from_the_bond_by_deposit() {
+    let Some(mut e) = Env::new() else { return };
+    let g = e.game_bonded(BOND);
+    // Uneven deposits are covered by the equal-deposit game; here all four put in DEPOSIT, so each share is a quarter.
+    e.set_time(END + 600 + 10); // past the reveal timeout with no reveal
+    assert_eq!(e.open_refund(g.round), Ok(()));
+
+    let vault = Env::bond_vault_pda();
+    for (i, (kp, ata)) in g.players.iter().enumerate() {
+        let before = e.token_balance(ata);
+        assert_eq!(e.refund(g.round, kp, *ata), Ok(()));
+        // The deposit back, plus a quarter of the bond.
+        assert_eq!(
+            e.token_balance(ata),
+            before + DEPOSIT + BOND / 4,
+            "player {i}"
+        );
+        assert!(
+            e.token_balance(&vault) >= e.bond().reserved,
+            "the vault always covers what is pledged"
+        );
+    }
+    assert_eq!(
+        e.token_balance(&vault),
+        BOND,
+        "the half that was never pledged is still there"
+    );
+    assert_eq!(e.bond().reserved, 0);
+    assert_eq!(e.read::<RoundBond>(&Env::round_bond_pda(&g.round)).left, 0);
+    // Same player cannot collect twice.
+    assert_eq!(
+        e.refund(g.round, &g.players[0].0, g.players[0].1),
+        Err(NOT_INITIALISED)
+    );
+}
+
+#[test]
+fn bond_nobody_collects_goes_back_to_the_bond_when_the_round_is_swept() {
+    let Some(mut e) = Env::new() else { return };
+    let g = e.game_bonded(BOND);
+    e.set_time(END + 600 + 10);
+    e.open_refund(g.round).unwrap();
+    // Two of four players refund; the other two never show up.
+    for i in 0..2 {
+        let (kp, ata) = &g.players[i];
+        e.refund(g.round, kp, *ata).unwrap();
+    }
+    let vault = Env::bond_vault_pda();
+    assert_eq!(e.token_balance(&vault), 2 * BOND - BOND / 2);
+    assert_eq!(
+        e.bond().reserved,
+        BOND / 2,
+        "half of the pledge is still owed"
+    );
+
+    e.set_time(e.read::<Round>(&g.round).claim_deadline + 1);
+    assert_eq!(e.sweep(g.round, &g.w), Ok(()));
+    assert_eq!(e.bond().reserved, 0);
+    assert_eq!(e.read::<RoundBond>(&Env::round_bond_pda(&g.round)).left, 0);
+    // The unclaimed half is free for the admin again.
+    assert_eq!(e.withdraw_bond(&g.w, e.token_balance(&vault)), Ok(()));
+    assert_eq!(e.token_balance(&vault), 0);
+}
+
+#[test]
+fn a_solvency_refund_after_a_reveal_pays_no_bonus() {
+    let Some(mut e) = Env::new() else { return };
+    let g = e.game_bonded(BOND);
+    e.trade_script(&g);
+    e.close_market(g.round);
+    e.finalize_close(g.round).unwrap();
+    // Corrupt the final numbers so the solvency bound fails at reveal.
+    let mut r: Round = e.read(&g.round);
+    r.final_q[CULPRIT as usize] = u64::MAX / 2;
+    e.write(&g.round, &r);
+    let case = e.seal_and_assign(g.round);
+    e.reveal(case, g.round, CULPRIT, CULPRIT_SALT).unwrap();
+    assert_eq!(e.read::<Round>(&g.round).state, RoundState::Refund);
+    let (kp, ata) = &g.players[0];
+    let before = e.token_balance(ata);
+    e.refund(g.round, kp, *ata).unwrap();
+    assert_eq!(
+        e.token_balance(ata),
+        before + DEPOSIT,
+        "the operator revealed, so its bond is not touched"
+    );
+    assert_eq!(e.token_balance(&Env::bond_vault_pda()), 2 * BOND);
 }

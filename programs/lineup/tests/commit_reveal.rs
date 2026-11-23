@@ -49,6 +49,28 @@ impl Env {
             vault_bump: 0,
         };
         self.write(&round_key, &round);
+        // `reveal` also settles the round's bond pledge, so the bond accounts must exist (with nothing pledged).
+        let (_, bond_bump) = Pubkey::find_program_address(&[BOND_SEED], &lineup::ID);
+        self.write(
+            &Self::bond_pda(),
+            &Bond {
+                per_round: 0,
+                reserved: 0,
+                bump: bond_bump,
+                vault_bump: 0,
+            },
+        );
+        let (round_bond, rb_bump) =
+            Pubkey::find_program_address(&[ROUND_BOND_SEED, round_key.as_ref()], &lineup::ID);
+        self.write(
+            &round_bond,
+            &RoundBond {
+                round: round_key,
+                pledge: 0,
+                left: 0,
+                bump: rb_bump,
+            },
+        );
         (case_key, round_key)
     }
 }

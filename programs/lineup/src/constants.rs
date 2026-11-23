@@ -22,6 +22,9 @@ pub const EARLY_READ_SECS: u32 = 60;
 pub const EARLY_READ_PRICE_MICRO: u64 = 350_000;
 /// Close call: first buy of the culprit in the last this-many seconds of the round.
 pub const CLOSE_CALL_LAST_SECS: i64 = 60;
+pub const BOND_SEED: &[u8] = b"bond";
+pub const BOND_VAULT_SEED: &[u8] = b"bond_vault";
+pub const ROUND_BOND_SEED: &[u8] = b"round_bond";
 pub const DRAW_SEED: &[u8] = b"draw";
 /// Most sealed cases the pool holds at once.
 pub const POOL_MAX: usize = 64;
