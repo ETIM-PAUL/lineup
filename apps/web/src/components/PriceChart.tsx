@@ -24,7 +24,7 @@ export function PriceChart({ history, t, cluesShown }: { history: Point[]; t: nu
       <svg
         viewBox={`0 0 ${W} ${H}`}
         preserveAspectRatio="none"
-        className="h-44 w-full border border-line bg-wall"
+        className="surface h-44 w-full"
         role="img"
         aria-label={`Odds over time. ${SUSPECTS[leader]?.name} leads at ${pct(last[leader] ?? 0)}.`}
       >
@@ -60,10 +60,16 @@ export function PriceChart({ history, t, cluesShown }: { history: Point[]; t: nu
           );
         })}
       </svg>
-      <figcaption className="num mt-1 flex justify-between text-xs text-dim">
-        <span>0:00</span>
-        <span>Dashed lines mark clue drops</span>
-        <span>4:00</span>
+      <figcaption className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-dim">
+        <span className="flex flex-wrap gap-x-3">
+          {SUSPECTS.map((s) => (
+            <span key={s.id} className="inline-flex items-center gap-1">
+              <span className={`inline-block h-0.5 w-4 ${TONE[s.tone].bg}`} aria-hidden="true" />
+              {s.letter} {s.name.split(" ")[0]}
+            </span>
+          ))}
+        </span>
+        <span className="num">0:00 to 4:00 · dashed lines are clue drops</span>
       </figcaption>
     </figure>
   );

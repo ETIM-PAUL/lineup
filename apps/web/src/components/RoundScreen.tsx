@@ -21,11 +21,13 @@ export function RoundScreen() {
   }, [speed, closed]);
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-5 sm:px-6">
-      <div className="mb-4 flex flex-wrap items-center gap-3 border border-dashed border-line px-3 py-2 text-sm text-dim">
-        <span>Prototype: a simulated round with bot traders.</span>
+    <main className="mx-auto flex max-w-6xl flex-col px-4 py-5 sm:px-6">
+      <div className="order-last mt-6 flex flex-wrap items-center gap-3 bg-raised px-3 py-2 text-sm text-dim sm:order-none sm:mb-4 sm:mt-0">
+        <span>
+          <span className="mr-2 inline-block h-2 w-2 rounded-full bg-violet align-middle" aria-hidden="true" />A simulated round with bot traders
+        </span>
         <span className="ml-auto flex items-center gap-2">
-          <span id="speed-label">Speed</span>
+          <span id="speed-label" className="hidden sm:inline">Speed</span>
           <span role="group" aria-labelledby="speed-label" className="flex gap-1">
             {SPEEDS.map((x) => (
               <button
@@ -33,18 +35,18 @@ export function RoundScreen() {
                 type="button"
                 aria-pressed={speed === x}
                 onClick={() => setSpeed(x)}
-                className={`num border px-2 py-0.5 ${speed === x ? "border-bone text-bone" : "border-line hover:text-bone"}`}
+                className={`num px-2.5 py-1 ${speed === x ? "bg-bone text-wall" : "bg-high hover:text-bone"}`}
               >
                 {x}x
               </button>
             ))}
           </span>
-          <button type="button" className="border border-line px-2 py-0.5 hover:text-bone" onClick={() => dispatch({ type: "reset" })}>
+          <button type="button" className="bg-high px-2.5 py-1 hover:text-bone disabled:opacity-40" onClick={() => dispatch({ type: "reset" })}>
             Restart
           </button>
           <button
             type="button"
-            className="border border-line px-2 py-0.5 hover:text-bone"
+            className="bg-high px-2.5 py-1 hover:text-bone disabled:opacity-40"
             disabled={closed}
             onClick={() => dispatch({ type: "tick", dt: ROUND_LENGTH_SECS })}
           >

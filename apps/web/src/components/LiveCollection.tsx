@@ -27,7 +27,7 @@ export function LiveCollection() {
       </p>
 
       {!w.connected ? (
-        <div className="mt-8 border border-dashed border-line p-5">
+        <div className="surface mt-8 p-5">
           <p className="text-dim">Connect your wallet to see your case files.</p>
           <Button className="mt-3" onClick={w.connect}>Connect wallet</Button>
         </div>
@@ -36,7 +36,7 @@ export function LiveCollection() {
       ) : files === null ? (
         <p role="status" className="mt-8 text-dim">Loading your case files…</p>
       ) : files.length === 0 ? (
-        <p className="mt-8 border border-dashed border-line p-5 text-dim">
+        <p className="surface mt-8 p-5 text-dim">
           No case files yet. Hold the culprit at close, then claim: your first case file is minted in the same step.
         </p>
       ) : (
@@ -56,16 +56,20 @@ export function LiveCollection() {
         </ul>
       )}
 
-      <section className="mt-12" aria-labelledby="variants-h">
-        <h2 id="variants-h" className="text-4xl">Rarities</h2>
-        <dl className="mt-3 max-w-prose divide-y divide-line border-y border-line">
-          {VARIANTS.map((v) => (
-            <div key={v.name} className="py-3">
-              <dt className="font-display text-2xl font-bold">{v.name}</dt>
-              <dd className="text-sm text-dim">{v.rule}</dd>
-            </div>
+      <section className="mt-14" aria-labelledby="variants-h">
+        <h2 id="variants-h" className="text-4xl">Three kinds of case file</h2>
+        <ul className="mt-6 grid gap-6 sm:grid-cols-3">
+          {VARIANTS.map((v, i) => (
+            <li key={v.name} className="relative mt-3 bg-paper p-5 pt-6 text-paper-ink">
+              <span className="absolute -top-3 left-4 bg-paper px-3 py-0.5 text-xs font-medium">Case file</span>
+              <h3 className="text-4xl">{v.name}</h3>
+              <p className={`mt-2 inline-block -rotate-2 border-2 px-2 py-0.5 font-display text-lg font-bold ${i === 0 ? "border-[#9a5b00] text-[#9a5b00]" : "border-paper-ink/50 text-paper-ink/60"}`}>
+                {i === 0 ? "Rarest" : i === 1 ? "Rare" : "Common"}
+              </p>
+              <p className="mt-3 text-sm">{v.rule}</p>
+            </li>
           ))}
-        </dl>
+        </ul>
       </section>
     </main>
   );

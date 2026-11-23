@@ -11,7 +11,7 @@ export function ProfileView({ wallet }: { wallet: string }) {
   const { data, error, loading } = usePolled(() => fetchProfile(wallet), 5_000, [wallet]);
   return (
     <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
-      <p className="num text-sm text-dim">Detective</p>
+      <p className="text-sm text-dim">Detective</p>
       <h1 className="text-5xl sm:text-6xl">{shortWallet(wallet)}</h1>
       <p className="num mt-1 break-all text-xs text-dim">{wallet}</p>
 
@@ -21,10 +21,10 @@ export function ProfileView({ wallet }: { wallet: string }) {
       {loading && !data ? (
         <p role="status" className="mt-6 text-dim">Loading the record…</p>
       ) : !data ? (
-        !error ? <p className="mt-6 border border-dashed border-line p-5 text-dim">No activity for this wallet yet. A record starts with the first round played.</p> : null
+        !error ? <p className="surface mt-6 p-5 text-dim">No activity for this wallet yet. A record starts with the first round played.</p> : null
       ) : (
         <>
-          <dl className="num mt-6 grid grid-cols-2 gap-px border border-line bg-line sm:grid-cols-5">
+          <dl className="num mt-6 grid grid-cols-2 gap-2 sm:grid-cols-5">
             {[
               ["Rank", data.rank ? `#${data.rank}` : "–"],
               ["Cases solved", `${data.solved} of ${data.played}`],
@@ -32,7 +32,7 @@ export function ProfileView({ wallet }: { wallet: string }) {
               ["Streak", data.streak ? `${data.streak} in a row` : "none"],
               ["Best streak", String(data.bestStreak)],
             ].map(([k, v]) => (
-              <div key={k} className="bg-wall p-4">
+              <div key={k} className="surface p-4">
                 <dt className="text-sm text-dim">{k}</dt>
                 <dd className={`mt-1 font-display text-3xl font-bold ${k === "Profit" && isLoss(data.profit) ? "text-tape" : ""}`}>{v}</dd>
               </div>
@@ -46,7 +46,7 @@ export function ProfileView({ wallet }: { wallet: string }) {
             ) : (
               <ul className="mt-3 flex flex-wrap gap-2">
                 {data.caseFiles.map((c) => (
-                  <li key={c.asset} className="border border-line bg-raised px-3 py-1 text-sm">
+                  <li key={c.asset} className="bg-high px-3 py-1.5 text-sm">
                     {VARIANT_LABEL[c.variant] ?? "Case file"} <span className="num text-dim">{when(c.at)}</span>
                   </li>
                 ))}

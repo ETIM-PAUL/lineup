@@ -83,8 +83,17 @@ export function RevealView({
           ) : null}
         </section>
 
-        <aside aria-label="Your result" className="space-y-4 self-start border border-line bg-raised p-4">
-          <h2 className="text-3xl">Your result</h2>
+        <aside aria-label="Your result" className="surface space-y-4 self-start p-5">
+          <h2 className="text-2xl">Your result</h2>
+          {result ? (
+            <p className={`font-display text-7xl font-extrabold leading-none ${result.profit < 0 ? "text-tape" : "text-bone"}`}>
+              <span aria-hidden="true">{result.profit < 0 ? "▼" : "▲"}</span> {usd(Math.abs(result.profit))}
+              <span className="sr-only">{result.profit < 0 ? " loss" : " profit"}</span>
+              <span className="mt-1 block font-sans text-sm font-normal text-dim">
+                {result.profit < 0 ? "lost" : "won"} on {usd(result.deposit)} deposited
+              </span>
+            </p>
+          ) : null}
           {result ? (
             <dl className="num space-y-1 text-sm">
               <div className="flex justify-between">
@@ -106,13 +115,6 @@ export function RevealView({
               <div className="flex justify-between border-t border-line pt-1 text-base font-bold">
                 <dt>Payout</dt>
                 <dd>{usd(result.payout)}</dd>
-              </div>
-              <div className={`flex justify-between text-base font-bold ${result.profit < 0 ? "text-tape" : ""}`}>
-                <dt>{result.profit < 0 ? "Loss" : "Profit"} on {usd(result.deposit)} deposited</dt>
-                <dd>
-                  <span aria-hidden="true">{result.profit < 0 ? "▼" : "▲"}</span> {usd(Math.abs(result.profit))}
-                  <span className="sr-only"> {result.profit < 0 ? "loss" : "profit"}</span>
-                </dd>
               </div>
             </dl>
           ) : (

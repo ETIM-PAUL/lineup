@@ -1,14 +1,21 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Big_Shoulders, Courier_Prime } from "next/font/google";
+import { Big_Shoulders, Courier_Prime, Libre_Franklin } from "next/font/google";
 import "./globals.css";
 import { AppHeader } from "@/components/AppHeader";
+import { BottomNav } from "@/components/BottomNav";
 import { WalletProvider } from "@/components/WalletProvider";
 
 const bigShoulders = Big_Shoulders({
   variable: "--font-big-shoulders",
   subsets: ["latin"],
   weight: ["600", "700", "800"],
+});
+
+const libreFranklin = Libre_Franklin({
+  variable: "--font-franklin",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
 });
 
 const courierPrime = Courier_Prime({
@@ -25,8 +32,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${bigShoulders.variable} ${courierPrime.variable} h-full`}>
-      <body className="min-h-full flex flex-col">
+    <html lang="en" className={`${bigShoulders.variable} ${courierPrime.variable} ${libreFranklin.variable} h-full`}>
+      <body className="min-h-full flex flex-col pb-[var(--tab-h)] md:pb-0">
         <WalletProvider>
           <a
             href="#main"
@@ -35,12 +42,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             Skip to content
           </a>
           {/* usePathname() is only known at request time on dynamic routes, so the header waits behind Suspense. */}
-          <Suspense fallback={<header className="h-16 border-b border-line" />}>
+          <Suspense fallback={<header className="h-14" />}>
             <AppHeader />
           </Suspense>
           <div id="main" className="flex-1">
             {children}
           </div>
+          <BottomNav />
         </WalletProvider>
       </body>
     </html>

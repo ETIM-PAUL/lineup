@@ -10,14 +10,14 @@ export interface MockSuspect {
   role: string;
   statement: string;
   /** Tailwind color token name, see globals.css */
-  tone: "tungsten" | "ice" | "violet" | "mint";
+  tone: "ice" | "violet" | "mint" | "rose";
 }
 
 export const SUSPECTS: MockSuspect[] = [
-  { id: 0, letter: "A", name: "Vera Lindqvist", role: "Gallery curator", tone: "tungsten", statement: "That painting is the heart of this gallery. Whoever took it will answer to me." },
-  { id: 1, letter: "B", name: "Dominic Cruz", role: "Night guard", tone: "ice", statement: "Six years on nights here and I've never lost so much as a pamphlet." },
-  { id: 2, letter: "C", name: "Mina Okafor", role: "Art restorer", tone: "violet", statement: "I spent three weeks restoring that canvas. I'd sooner cut off my own hand than harm it." },
-  { id: 3, letter: "D", name: "Julian Pryce", role: "Private art dealer", tone: "mint", statement: "I offered to buy it twice. Why steal what I could have bought?" },
+  { id: 0, letter: "A", name: "Vera Lindqvist", role: "Gallery curator", tone: "ice", statement: "That painting is the heart of this gallery. Whoever took it will answer to me." },
+  { id: 1, letter: "B", name: "Dominic Cruz", role: "Night guard", tone: "violet", statement: "Six years on nights here and I've never lost so much as a pamphlet." },
+  { id: 2, letter: "C", name: "Mina Okafor", role: "Art restorer", tone: "mint", statement: "I spent three weeks restoring that canvas. I'd sooner cut off my own hand than harm it." },
+  { id: 3, letter: "D", name: "Julian Pryce", role: "Private art dealer", tone: "rose", statement: "I offered to buy it twice. Why steal what I could have bought?" },
 ];
 
 export const CASE_INFO = {

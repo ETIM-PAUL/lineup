@@ -18,7 +18,7 @@ const Ctx = createContext<CaseView>(MOCK_CASE);
 export const CaseProvider = Ctx.Provider;
 export const useCase = () => useContext(Ctx);
 
-const TONES: MockSuspect["tone"][] = ["tungsten", "ice", "violet", "mint"];
+const TONES: MockSuspect["tone"][] = ["ice", "violet", "mint", "rose"];
 const LETTERS: MockSuspect["letter"][] = ["A", "B", "C", "D"];
 
 /** Builds the suspect list for a live round, in display order (slot 0 first). Letters and colours go by slot. */

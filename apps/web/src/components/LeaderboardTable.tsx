@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ButtonLink } from "./Button";
 import { useState } from "react";
 import { fetchLeaderboard, fetchProfile, isLoss, moneyText, shortWallet } from "@/lib/indexer";
 import { usePolled } from "@/lib/use-polled";
@@ -22,14 +23,14 @@ export function LeaderboardTable() {
 
   return (
     <section aria-label="Leaderboard">
-      <div role="group" aria-label="Time range" className="mb-4 flex gap-2">
+      <div role="group" aria-label="Time range" className="mb-5 inline-flex bg-raised p-0.5">
         {([["daily", "Today"], ["all", "All time"]] as const).map(([k, label]) => (
           <button
             key={k}
             type="button"
             aria-pressed={range === k}
             onClick={() => setRange(k)}
-            className={`border-2 px-4 py-2 font-display text-xl font-bold ${range === k ? "border-tungsten text-tungsten" : "border-line text-dim hover:text-bone"}`}
+            className={`px-5 py-2 font-display text-xl font-bold leading-none transition-colors ${range === k ? "bg-bone text-wall" : "text-dim hover:text-bone"}`}
           >
             {label}
           </button>
@@ -37,17 +38,20 @@ export function LeaderboardTable() {
       </div>
 
       {board.error ? (
-        <p role="alert" className="mb-3 border border-tape px-3 py-2 text-sm text-tape">
-          {board.error} {board.data ? "Showing the last numbers we had." : ""}
+        <p role="status" className="mb-4 text-sm text-dim">
+          Rankings are not available right now. {board.data ? "Showing the last numbers we had." : "Try again in a minute."}
         </p>
       ) : null}
 
       {board.loading && !board.data ? (
         <p role="status" className="text-dim">Loading the rankings…</p>
       ) : rows.length === 0 ? (
-        <p className="border border-dashed border-line p-5 text-dim">
-          {range === "daily" ? "No one has claimed a payout today yet. Rankings appear the moment the first round settles." : "No settled rounds yet."}
-        </p>
+        <div className="surface p-6">
+          <p className="max-w-prose text-dim">
+            {range === "daily" ? "No one has claimed a payout today yet. Rankings appear the moment the first round settles." : "No settled rounds yet."}
+          </p>
+          <ButtonLink href="/round" className="mt-4">Play a round to get on the board</ButtonLink>
+        </div>
       ) : (
         <table className="num w-full text-left">
           <caption className="sr-only">Top detectives by profit</caption>
@@ -63,12 +67,12 @@ export function LeaderboardTable() {
           <tbody>
             {rows.map((r) => (
               <tr key={r.wallet} className={`border-b border-line/60 ${r.wallet === me ? "bg-raised" : ""}`}>
-                <td className={`py-3 font-display text-3xl font-bold ${r.rank === 1 ? "text-tungsten" : ""}`}>{r.rank}</td>
+                <td className={`py-3 font-display text-4xl font-bold ${r.rank <= 3 ? "text-bone" : "text-dim"}`}>{r.rank}</td>
                 <td className="py-3">
                   <Link href={`/profile/${r.wallet}`} className="underline-offset-2 hover:underline">
                     {shortWallet(r.wallet)}
                   </Link>
-                  {r.wallet === me ? <span className="ml-2 text-xs text-tungsten">you</span> : null}
+                  {r.wallet === me ? <span className="ml-2 bg-high px-1.5 py-0.5 text-xs font-medium">you</span> : null}
                 </td>
                 <td className="py-3 text-right">{r.solved}</td>
                 <td className={`py-3 text-right ${isLoss(r.profit) ? "text-tape" : ""}`}>
@@ -80,7 +84,7 @@ export function LeaderboardTable() {
               </tr>
             ))}
             {me && !inTable && mine.data ? (
-              <tr className="border-y-2 border-tungsten bg-raised">
+              <tr className="border-y-2 border-bone/40 bg-raised">
                 <td className="py-3 pl-1 font-display text-3xl font-bold">{mine.data.rank ?? "–"}</td>
                 <td className="py-3 font-bold">
                   <Link href={`/profile/${me}`} className="underline-offset-2 hover:underline">You ({shortWallet(me)})</Link>

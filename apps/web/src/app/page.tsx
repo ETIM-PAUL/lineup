@@ -1,50 +1,28 @@
-import { ButtonLink } from "@/components/Button";
 import { LineupWall } from "@/components/LineupWall";
+import { LiveStrip } from "@/components/LiveStrip";
 import { RoundsList } from "@/components/RoundsList";
-
-const STEPS = [
-  { title: "Read the case", body: "Four suspects, one crime. The answer is sealed before trading starts." },
-  { title: "Trade on the clues", body: "A clue drops every 30 seconds. Buy the suspects you believe, sell the ones you don't." },
-  { title: "Watch the reveal", body: "The culprit is checked against the sealed answer. Every share of the guilty suspect pays $1." },
-  { title: "Claim and collect", body: "Take your payout and mint a case file that records what you paid and what you won." },
-];
+import { RoundTimeline } from "@/components/RoundTimeline";
 
 export default function Lobby() {
   return (
     <main>
-      <section className="blinds border-b border-line">
-        <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-10 sm:px-6 lg:grid-cols-[1fr_28rem] lg:py-16">
-          <div>
-            <h1 className="text-7xl sm:text-8xl lg:text-9xl">Every suspect is a stock.</h1>
-            <p className="mt-6 max-w-md text-lg">
-              Clues drop live and prices move. Work out who did it before the crowd does, and keep what you win.
+      {/* The hero is the room itself: the headline, the four suspects standing in the lamp light, and the live round on the floor. */}
+      <section className="stage overflow-hidden" aria-label="Lineup">
+        <div className="mx-auto grid max-w-6xl items-center gap-2 px-4 pt-10 sm:px-6 lg:grid-cols-[minmax(0,33rem)_minmax(0,1fr)] lg:gap-8 lg:pt-12">
+          <div className="pb-2 lg:pb-12">
+            <h1 className="text-[4rem] sm:text-8xl lg:text-[6.25rem]">Every suspect is a stock.</h1>
+            <p className="mt-6 max-w-sm text-lg text-bone/85">
+              Clues land live and the odds move. Work out who did it before the crowd does, and keep what you win.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <ButtonLink href="/round">Join the live round</ButtonLink>
-              <ButtonLink href="/collection" variant="quiet">
-                See case files
-              </ButtonLink>
-            </div>
-            <p className="mt-4 text-sm text-dim">Devnet funds only. Nothing here is real money.</p>
+            <p className="mt-3 text-sm text-dim">Devnet funds only. Nothing here is real money.</p>
           </div>
-          <LineupWall prices={[0.18, 0.1, 0.54, 0.18]} animateIn className="!h-80 sm:!h-96" />
+          <LineupWall bare animateIn prices={[0.18, 0.1, 0.54, 0.18]} plates={[{}, {}, {}, {}]} className="h-[22rem] sm:h-[27rem]" />
         </div>
+        <LiveStrip />
       </section>
 
+      <RoundTimeline />
       <RoundsList />
-
-      <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6" aria-labelledby="how-h">
-        <h2 id="how-h" className="text-4xl">How a round works</h2>
-        <ol className="mt-4 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {STEPS.map((s, i) => (
-            <li key={s.title} className="border-t-2 border-line pt-3">
-              <p className="font-display text-5xl font-bold leading-none text-tungsten">{i + 1}</p>
-              <h3 className="mt-2 text-2xl">{s.title}</h3>
-              <p className="mt-1 text-sm text-dim">{s.body}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
     </main>
   );
 }

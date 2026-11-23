@@ -6,6 +6,7 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "devnet-setup": "tsx src/setup-devnet.ts",
+    "refund-round": "tsx src/refund-round.ts",
     "faucet-key": "tsx src/faucet-key.ts",
     "round": "tsx src/round.ts",
     "test": "vitest run --passWithNoTests",
