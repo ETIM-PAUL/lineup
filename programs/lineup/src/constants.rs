@@ -11,6 +11,17 @@ pub const POSITION_SEED: &[u8] = b"position";
 pub const RECEIPT_SEED: &[u8] = b"receipt";
 pub const DENY_SEED: &[u8] = b"deny";
 pub const POOL_SEED: &[u8] = b"pool";
+pub const COLLECTION_SEED: &[u8] = b"collection";
+pub const COLLECTION_AUTH_SEED: &[u8] = b"collection_authority";
+pub const CASE_FILE_SEED: &[u8] = b"casefile";
+/// Longest metadata base URL.
+pub const MAX_URI_BASE: usize = 96;
+/// Early read: first buy of the culprit before this many seconds (the third clue lands at 60 s)...
+pub const EARLY_READ_SECS: u32 = 60;
+/// ...at an average price under 35 cents (micro-USDC).
+pub const EARLY_READ_PRICE_MICRO: u64 = 350_000;
+/// Close call: first buy of the culprit in the last this-many seconds of the round.
+pub const CLOSE_CALL_LAST_SECS: i64 = 60;
 pub const DRAW_SEED: &[u8] = b"draw";
 /// Most sealed cases the pool holds at once.
 pub const POOL_MAX: usize = 64;

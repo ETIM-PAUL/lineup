@@ -11,3 +11,6 @@ export * from './cases/server';
 export * from './cases/chain';
 
 if (process.argv[1]?.endsWith('index.ts')) console.log(`lineup backend (round length ${ROUND_LENGTH_SECS}s). Commands: pnpm --filter @lineup/backend seal | serve`);
+export * from './faucet/faucet';
+export * from './faucet/mint';
+export * from './cases/collectible';

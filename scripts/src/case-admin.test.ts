@@ -28,3 +28,19 @@ describe.skipIf(!existsSync(idlPath))('case service instructions (offline, again
     expect(ix.keys[0]!.isSigner).toBe(true);
   });
 });
+
+describe.skipIf(!existsSync(idlPath))('collection instruction (offline, against target/idl)', () => {
+  it('init_collection names the admin, the collection, its authority PDA and the Core program', async () => {
+    const { initCollectionIx } = await import('./init-collection');
+    const idl = JSON.parse(readFileSync(idlPath, 'utf8'));
+    const admin = Keypair.generate().publicKey;
+    const collection = Keypair.generate().publicKey;
+    const ix = await initCollectionIx(idl, admin, collection, 'https://lineup.test');
+    const P = pdas(new PublicKey(idl.address));
+    const keys = ix.keys.map((k: { pubkey: PublicKey }) => k.pubkey.toBase58());
+    for (const want of [admin, collection, P.collection()[0], P.collectionAuthority()[0], P.config()[0]]) expect(keys).toContain(want.toBase58());
+    expect(keys).toContain('CoREENxT6tW1HoK8ypY1SxRMZTcVPm7R94rH4PZNhX7d');
+    expect(ix.keys.filter((k: { isSigner: boolean }) => k.isSigner).map((k: { pubkey: PublicKey }) => k.pubkey.toBase58()).sort()).toEqual([admin.toBase58(), collection.toBase58()].sort());
+    expect(ix.data.toString()).toContain('https://lineup.test/collectibles');
+  });
+});

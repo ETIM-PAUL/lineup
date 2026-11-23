@@ -11,6 +11,8 @@ pub mod events;
 pub mod instructions;
 pub mod lmsr;
 pub mod math;
+/// Hand-written Metaplex Core client. Named `mpl` because a module called `core` shadows the `core` crate.
+pub mod mpl;
 pub mod state;
 
 pub use instructions::*;
@@ -119,6 +121,22 @@ pub mod lineup {
     /// Anyone: reveal the culprit on a Closed round, checked against the sealed hash.
     pub fn reveal(ctx: Context<Reveal>, culprit: u8, salt: [u8; 32]) -> Result<()> {
         reveal_handler(ctx, culprit, salt)
+    }
+
+    // ---- Phase 14: case-file collectibles (Metaplex Core)
+
+    /// Admin, once: create the game's Core collection (update authority is a program PDA).
+    pub fn init_collection(
+        ctx: Context<InitCollection>,
+        uri_base: String,
+        collection_uri: String,
+    ) -> Result<()> {
+        init_collection_handler(ctx, uri_base, collection_uri)
+    }
+
+    /// Winner: mint a case file. Put it before `claim` in the same transaction.
+    pub fn mint_case_file(ctx: Context<MintCaseFile>) -> Result<()> {
+        mint_case_file_handler(ctx)
     }
 
     // ---- Phase 10: VRF case draw

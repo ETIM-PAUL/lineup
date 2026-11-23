@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { FEE_BPS, LMSR_B_USDC, MAX_TRADE_SHARES, MIN_TRADE_SHARES, quoteBuy, quoteSell } from "@lineup/shared";
-import { SUSPECTS } from "@/lib/mock-data";
+import { useCase } from "@/lib/case-context";
 import { currentPrices, tradeBlockReason, type Action, type RoundState } from "@/lib/mock-round";
 import { Button } from "./Button";
 import { TONE, pct, usd } from "./tones";
@@ -16,12 +16,19 @@ export function TradeTicket({
   dispatch,
   suspect,
   onSuspect,
+  blockedBy = null,
+  notice = null,
 }: {
   state: RoundState;
   dispatch: (a: Action) => void;
   suspect: number;
   onSuspect: (i: number) => void;
+  /** Why trading is unavailable to this player (live round: not joined yet). */
+  blockedBy?: string | null;
+  /** The latest result of a trade attempt, shown under the button. */
+  notice?: string | null;
 }) {
+  const { suspects: SUSPECTS } = useCase();
   const { connected, connect } = useWallet();
   const [side, setSide] = useState<"buy" | "sell">("buy");
   const [shares, setShares] = useState(10);
@@ -154,7 +161,7 @@ export function TradeTicket({
         {connected ? (
           <Button
             className="w-full"
-            disabled={!qt || poor || block !== null}
+            disabled={!qt || poor || block !== null || blockedBy !== null}
             onClick={() => dispatch({ type: "trade", side, suspect, shares })}
           >
             {side === "buy" ? "Buy" : "Sell"} {valid ? shares : "…"} share{shares === 1 ? "" : "s"} of {s.name.split(" ")[0]}
@@ -165,7 +172,7 @@ export function TradeTicket({
           </Button>
         )}
         <p className="mt-2 min-h-5 text-sm text-tape" role="status">
-          {connected ? (block ?? state.notice ?? problem ?? "") : ""}
+          {connected ? (blockedBy ?? block ?? notice ?? state.notice ?? problem ?? "") : ""}
         </p>
       </div>
     </section>

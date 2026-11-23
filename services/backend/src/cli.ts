@@ -1,6 +1,6 @@
 /**
  *   CASE_VAULT_KEY=<64 hex> pnpm --filter @lineup/backend seal    seal every approved case onto the cluster
- *   CASE_VAULT_KEY=<64 hex> pnpm --filter @lineup/backend serve   serve public cards and reveal bundles
+ *   CASE_VAULT_KEY=<64 hex> pnpm --filter @lineup/backend serve   serve public cards, reveal bundles and (FAUCET=1, devnet only) test USDC
  *
  * `seal` needs the deployer funded (each Case account costs rent) and the program deployed.
  * Generate a key once with: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
@@ -13,6 +13,8 @@ import { endpoints } from '@lineup/shared';
 import { Connection, Keypair } from '@solana/web3.js';
 import { SolanaCaseAdmin } from './cases/chain';
 import { createCaseServer, publicCard } from './cases/server';
+import { createFaucet } from './faucet/faucet';
+import { solanaMinter } from './faucet/mint';
 import { sealApprovedCase } from './cases/sealing';
 import { parseKey, Vault } from './cases/vault';
 
@@ -48,7 +50,19 @@ async function main(cmd?: string) {
   if (cmd === 'serve') {
     const cards = new Map(loadCases().filter((c) => poolErrors(c).length === 0).map((c) => [c.case_id, publicCard(c)] as const));
     const port = Number(process.env.PORT ?? 8787);
-    createCaseServer({ cards, vault, reader: chain }).listen(port, () => console.log(`case service on :${port} with ${cards.size} cases`));
+    // The faucet only runs when asked for, and only for the game's own devnet test token.
+    const faucet =
+      process.env.FAUCET === '1' && (process.env.CLUSTER ?? 'devnet') === 'devnet'
+        ? createFaucet({
+            now: Date.now,
+            mintTo: solanaMinter({
+              connection,
+              mint: Keypair.fromSecretKey(Uint8Array.from(JSON.parse(readFileSync(join(ROOT, 'keys/usdc-mint.json'), 'utf8')))).publicKey,
+              authority: admin,
+            }),
+          })
+        : undefined;
+    createCaseServer({ cards, vault, reader: chain, faucet, allowOrigin: process.env.ALLOW_ORIGIN, publicBase: process.env.PUBLIC_BASE_URL }).listen(port, () => console.log(`case service on :${port} with ${cards.size} cases`));
     return;
   }
   console.log('commands: seal | serve');

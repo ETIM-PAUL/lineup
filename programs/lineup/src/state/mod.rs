@@ -1,6 +1,7 @@
 //! Account layouts from docs/phase-04. Sizes include the 8-byte discriminator and are pinned in tests.
 
 mod case;
+mod case_file;
 mod config;
 mod draw;
 mod market;
@@ -9,6 +10,7 @@ mod receipt;
 mod round;
 
 pub use case::*;
+pub use case_file::*;
 pub use config::*;
 pub use draw::*;
 pub use market::*;
@@ -40,5 +42,7 @@ mod size_tests {
         assert_eq!(total::<Deny>(), 41);
         assert_eq!(total::<Draw>(), 70);
         assert_eq!(total::<CasePool>(), 1037);
+        assert_eq!(total::<CollectionInfo>(), 141);
+        assert_eq!(total::<CaseFile>(), 135);
     }
 }

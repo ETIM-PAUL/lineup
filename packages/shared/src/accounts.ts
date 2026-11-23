@@ -12,6 +12,9 @@ export const SEEDS = {
   deny: 'deny',
   pool: 'pool',
   draw: 'draw',
+  collection: 'collection',
+  collectionAuthority: 'collection_authority',
+  caseFile: 'casefile',
 } as const;
 
 /** Account sizes in bytes including the 8-byte discriminator (docs/phase-04 section 4). */
@@ -25,6 +28,8 @@ export const ACCOUNT_SIZES = {
   Deny: 41,
   Draw: 70,
   CasePool: 1037,
+  CollectionInfo: 141,
+  CaseFile: 135,
 } as const;
 
 const s = (v: string) => Buffer.from(v);
@@ -33,7 +38,8 @@ export const pdas = (programId: PublicKey) => {
   const find = (seeds: (Buffer | Uint8Array)[]) => PublicKey.findProgramAddressSync(seeds, programId);
   const u64le = (n: bigint | number) => {
     const b = Buffer.alloc(8);
-    b.writeBigUInt64LE(BigInt(n));
+    // DataView, not Buffer.writeBigUInt64LE: the browser's Buffer polyfill does not have it.
+    new DataView(b.buffer, b.byteOffset, 8).setBigUint64(0, BigInt(n), true);
     return b;
   };
   return {
@@ -52,5 +58,8 @@ export const pdas = (programId: PublicKey) => {
     deny: (wallet: PublicKey) => find([s(SEEDS.deny), wallet.toBuffer()]),
     pool: () => find([s(SEEDS.pool)]),
     draw: (round: PublicKey) => find([s(SEEDS.draw), round.toBuffer()]),
+    collection: () => find([s(SEEDS.collection)]),
+    collectionAuthority: () => find([s(SEEDS.collectionAuthority)]),
+    caseFile: (round: PublicKey, owner: PublicKey) => find([s(SEEDS.caseFile), round.toBuffer(), owner.toBuffer()]),
   };
 };

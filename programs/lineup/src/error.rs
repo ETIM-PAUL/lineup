@@ -63,4 +63,10 @@ pub enum LineupError {
     PoolEmpty,
     #[msg("This is not the case the draw picked")]
     WrongCase,
+    #[msg("Only a player who held the culprit can mint the case file")]
+    NotAWinner,
+    #[msg("This is not the game's collection")]
+    WrongCollection,
+    #[msg("The metadata URL is too long")]
+    UriTooLong,
 }

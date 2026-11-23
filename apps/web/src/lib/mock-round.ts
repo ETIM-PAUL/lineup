@@ -78,6 +78,7 @@ export type Action =
 
 export function tradeBlockReason(s: RoundState): string | null {
   if (s.status === "closed") return "Trading is closed.";
+  if (s.t < 0) return `The round starts in ${Math.ceil(-s.t)}s.`;
   if (s.t < s.pauseUntil) return `Trading resumes in ${Math.ceil(s.pauseUntil - s.t)}s.`;
   return null;
 }

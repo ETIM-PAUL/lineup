@@ -1,5 +1,7 @@
+"use client";
+
 import { CLUE_COUNT, CLUE_INTERVAL_SECS, ROUND_LENGTH_SECS } from "@lineup/shared";
-import { SUSPECTS } from "@/lib/mock-data";
+import { useCase } from "@/lib/case-context";
 import { TONE, pct } from "./tones";
 
 interface Point {
@@ -12,6 +14,7 @@ const H = 180;
 
 /** Odds over the round, one line per suspect, with a tick where each clue dropped. */
 export function PriceChart({ history, t, cluesShown }: { history: Point[]; t: number; cluesShown: number }) {
+  const { suspects: SUSPECTS } = useCase();
   const x = (secs: number) => (secs / ROUND_LENGTH_SECS) * W;
   const y = (p: number) => (1 - p) * H;
   const last = history[history.length - 1]?.p ?? [0.25, 0.25, 0.25, 0.25];

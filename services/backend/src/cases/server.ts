@@ -11,6 +11,7 @@ import { createServer, type Server } from 'node:http';
 import type { CaseFile } from '@lineup/case-generator';
 import { caseIdFromString } from '@lineup/shared/commit';
 import { buildBundle, verifyBundle } from './bundle';
+import { parseFacts, renderMetadata, renderSvg } from './collectible';
 import type { CaseAdmin } from './sealing';
 import type { Vault } from './vault';
 
@@ -31,20 +32,64 @@ export interface ServerDeps {
   cards: Map<string, ReturnType<typeof publicCard>>;
   vault: Vault;
   reader: Pick<CaseAdmin, 'fetchCase'>;
+  /** Handles POST /faucet bodies. Omit to serve no faucet (mainnet). */
+  faucet?: (body: unknown) => Promise<{ status: number; body: unknown }>;
+  /** CORS origin for the web app, or '*'. Omit for same-origin only. */
+  allowOrigin?: string;
+  /** Public base URL of this service, used in collectible metadata. */
+  publicBase?: string;
 }
 
 const hex = (b: Uint8Array) => Buffer.from(b).toString('hex');
 
 export function createCaseServer(d: ServerDeps): Server {
   return createServer(async (req, res) => {
+    const cors: Record<string, string> = d.allowOrigin
+      ? { 'access-control-allow-origin': d.allowOrigin, 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'content-type' }
+      : {};
     const send = (code: number, body: unknown) => {
-      res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+      res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store', ...cors });
       res.end(JSON.stringify(body));
     };
     try {
+      const url = new URL(req.url ?? '/', 'http://x');
+      const path = url.pathname;
+      if (req.method === 'OPTIONS') {
+        res.writeHead(204, cors);
+        return res.end();
+      }
+      if (req.method === 'POST' && path === '/faucet' && d.faucet) {
+        let raw = '';
+        for await (const chunk of req) {
+          raw += chunk;
+          if (raw.length > 2_000) return send(413, { error: 'request too large' });
+        }
+        let parsed: unknown = null;
+        try {
+          parsed = JSON.parse(raw);
+        } catch {
+          return send(400, { error: 'send JSON like {"wallet": "..."}' });
+        }
+        const r = await d.faucet(parsed);
+        return send(r.status, r.body);
+      }
       if (req.method !== 'GET') return send(405, { error: 'method not allowed' });
-      const path = new URL(req.url ?? '/', 'http://x').pathname;
       if (path === '/health') return send(200, { ok: true });
+      if (path === '/collectibles' || path === '/collectibles/image.svg') {
+        const facts = parseFacts(url.searchParams);
+        if (!facts) return send(400, { error: 'not a case file' });
+        if (path === '/collectibles') {
+          const host = req.headers.host ?? 'localhost';
+          return send(200, renderMetadata(facts, d.publicBase ?? `http://${host}`, url.searchParams.toString()));
+        }
+        res.writeHead(200, { 'content-type': 'image/svg+xml', 'cache-control': 'public, max-age=31536000, immutable', ...cors });
+        return res.end(renderSvg(facts));
+      }
+      const byHash = /^\/cases\/by-hash\/([0-9a-f]{32})$/.exec(path);
+      if (byHash) {
+        const card = [...d.cards.values()].find((c) => Buffer.from(caseIdFromString(c.case_id)).toString('hex') === byHash[1]);
+        return card ? send(200, card) : send(404, { error: 'unknown case' });
+      }
       const m = /^\/cases\/(lineup-\d{3,6})(\/reveal)?$/.exec(path);
       if (!m) return send(404, { error: 'not found' });
       const card = d.cards.get(m[1]!);

@@ -1,4 +1,6 @@
-import { SUSPECTS } from "@/lib/mock-data";
+"use client";
+
+import { useCase } from "@/lib/case-context";
 import { Silhouette } from "./Silhouette";
 import { TONE, pct } from "./tones";
 
@@ -27,6 +29,7 @@ export function LineupWall({
   spotlight?: number;
   className?: string;
 }) {
+  const { suspects: SUSPECTS } = useCase();
   const reveal = spotlight !== undefined;
   return (
     <div

@@ -47,7 +47,7 @@ export function SuspectPlacard({
           )}
         </div>
       </div>
-      {showStatement ? <p className="mt-3 border-l-2 border-line pl-3 text-sm italic text-dim">“{suspect.statement}”</p> : null}
+      {showStatement && suspect.statement ? <p className="mt-3 border-l-2 border-line pl-3 text-sm italic text-dim">“{suspect.statement}”</p> : null}
       {held ? <p className="num mt-2 text-sm text-dim">You hold {held} shares</p> : null}
     </>
   );

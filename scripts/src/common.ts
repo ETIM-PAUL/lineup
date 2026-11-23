@@ -23,7 +23,7 @@ export function cluster(): Cluster {
 export function connections(c: Cluster = cluster()) {
   const e = endpoints[c];
   return {
-    base: new Connection(e.base.http, { commitment: 'confirmed', wsEndpoint: e.base.ws }),
+    base: new Connection(process.env.BASE_RPC_URL ?? e.base.http, { commitment: 'confirmed', wsEndpoint: e.base.ws }),
     er: new Connection(e.er.http, { commitment: 'confirmed', wsEndpoint: e.er.ws }),
     erValidator: e.er.validator,
   };

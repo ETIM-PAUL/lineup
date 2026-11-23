@@ -1,9 +1,12 @@
-import { SUSPECTS } from "@/lib/mock-data";
+"use client";
+
+import { useCase } from "@/lib/case-context";
 import { currentPrices, type RoundState } from "@/lib/mock-round";
 import { TONE, usd } from "./tones";
 
 /** What the player holds, what it cost on average, and what it is worth at the current odds. */
 export function PositionSummary({ state }: { state: RoundState }) {
+  const { suspects: SUSPECTS } = useCase();
   const prices = currentPrices(state);
   const rows = SUSPECTS.map((s, i) => ({ s, i, shares: state.pos.shares[i] ?? 0 })).filter((r) => r.shares > 0);
   const value = rows.reduce((a, r) => a + r.shares * (prices[r.i] ?? 0), 0);

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { RoundScreen } from "@/components/RoundScreen";
+import { LiveRound } from "@/components/LiveRound";
 
 export const metadata: Metadata = { title: "Live round | Lineup" };
 
 export default function RoundPage() {
-  return <RoundScreen />;
+  return <LiveRound />;
 }

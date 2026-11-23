@@ -62,7 +62,7 @@ const TRADERS = Number(process.env.TRADERS ?? 50);
 const SESSION_SHARE = Number(process.env.SESSION_SHARE ?? 0.5);
 const DEPOSIT_USDC = 50n;
 const SETUP_LEAD_SECS = Number(process.env.SETUP_LEAD_SECS ?? 240);
-const CONCURRENCY = 8;
+const CONCURRENCY = Number(process.env.CONCURRENCY ?? 3); // the public devnet RPC rate-limits above this
 const U = 10n ** BigInt(USDC_DECIMALS);
 
 const idl = JSON.parse(readFileSync(resolve(ROOT, 'target/idl/lineup.json'), 'utf8')) as Idl;
@@ -104,17 +104,26 @@ async function pool<T>(items: T[], n: number, fn: (x: T, i: number) => Promise<v
 }
 
 async function sendBase(c: Connection, signers: Signer[], ixs: Ix[], units?: number) {
-  const tx = new Transaction();
-  if (units) tx.add(ComputeBudgetProgram.setComputeUnitLimit({ units }));
-  tx.add(...ixs);
-  tx.feePayer = signers[0]!.publicKey;
-  const { blockhash, lastValidBlockHeight } = await c.getLatestBlockhash('confirmed');
-  tx.recentBlockhash = blockhash;
-  tx.sign(...signers);
-  const sig = await c.sendRawTransaction(tx.serialize(), { skipPreflight: false, preflightCommitment: 'confirmed' });
-  const r = await c.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, 'confirmed');
-  if (r.value.err) throw new Error(`base tx ${sig} failed: ${JSON.stringify(r.value.err)}`);
-  return sig;
+  // The public devnet RPC answers 429 under load, so retry with backoff before giving up.
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const tx = new Transaction();
+      if (units) tx.add(ComputeBudgetProgram.setComputeUnitLimit({ units }));
+      tx.add(...ixs);
+      tx.feePayer = signers[0]!.publicKey;
+      const { blockhash, lastValidBlockHeight } = await c.getLatestBlockhash('confirmed');
+      tx.recentBlockhash = blockhash;
+      tx.sign(...signers);
+      const sig = await c.sendRawTransaction(tx.serialize(), { skipPreflight: false, preflightCommitment: 'confirmed' });
+      const r = await c.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, 'confirmed');
+      if (r.value.err) throw new Error(`base tx ${sig} failed: ${JSON.stringify(r.value.err)}`);
+      return sig;
+    } catch (e) {
+      const msg = (e as Error).message;
+      if (attempt >= 5 || !/429|rate limit|Too Many|blockhash not found|block height exceeded/i.test(msg)) throw e;
+      await sleep(1_500 * (attempt + 1));
+    }
+  }
 }
 
 /** ER transactions skip preflight and confirm by polling, so 50 traders do not open 50 websockets. */
@@ -297,8 +306,8 @@ async function main() {
   );
 
   // fund traders: 0.02 SOL each (rent for Position and Receipt, fees), 0.003 for session keys, 100 USDC
-  for (let i = 0; i < traders.length; i += 8) {
-    const chunk = traders.slice(i, i + 8);
+  for (let i = 0; i < traders.length; i += 4) {
+    const chunk = traders.slice(i, i + 4); // 4 per transaction: 8 exceeds the 1232-byte limit
     const ixs: Ix[] = [];
     for (const t of chunk) {
       ixs.push(SystemProgram.transfer({ fromPubkey: admin.publicKey, toPubkey: t.kp.publicKey, lamports: 20_000_000 }));

@@ -103,3 +103,13 @@ pub struct CaseDrawn {
     pub case_id: [u8; 16],
     pub order: [u8; NUM_SUSPECTS],
 }
+
+#[event]
+pub struct CaseFileMinted {
+    pub round: Pubkey,
+    pub owner: Pubkey,
+    pub asset: Pubkey,
+    pub variant: u8,
+    pub entry_micro: u64,
+    pub profit_micro: i64,
+}

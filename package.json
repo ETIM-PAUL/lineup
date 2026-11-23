@@ -16,7 +16,8 @@
     "program:build": "anchor build",
     "devnet:setup": "pnpm --filter @lineup/scripts devnet-setup",
     "devnet:hello": "pnpm --filter @lineup/scripts hello",
-    "devnet:round": "pnpm --filter @lineup/scripts round"
+    "devnet:round": "pnpm --filter @lineup/scripts round",
+    "devnet:collection": "pnpm --filter @lineup/scripts collection"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",

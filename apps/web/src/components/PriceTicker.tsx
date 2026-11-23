@@ -1,4 +1,6 @@
-import { SUSPECTS } from "@/lib/mock-data";
+"use client";
+
+import { useCase } from "@/lib/case-context";
 import { TONE, pct } from "./tones";
 
 interface Point {
@@ -21,6 +23,7 @@ function Sparkline({ points, i, hex }: { points: Point[]; i: number; hex: string
 
 /** Odds at a glance: percent, change over the last 30 s, and a sparkline per suspect. */
 export function PriceTicker({ history, t }: { history: Point[]; t: number }) {
+  const { suspects: SUSPECTS } = useCase();
   const now = history[history.length - 1]?.p ?? [0.25, 0.25, 0.25, 0.25];
   const then = [...history].reverse().find((h) => h.t <= t - 30)?.p ?? history[0]?.p ?? now;
   return (

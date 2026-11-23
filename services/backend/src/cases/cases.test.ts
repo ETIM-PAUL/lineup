@@ -229,9 +229,51 @@ describe('public service', () => {
     admin.store.get(key)!.clueCommits[2] = Buffer.alloc(32, 1);
     expect((await fetch(`${base}/cases/lineup-010/reveal`)).status).toBe(500);
 
+    // The web app looks a case up by the hash it finds in the Market.
+    const hash = Buffer.from(caseIdFromString('lineup-010')).toString('hex');
+    const byHash = await fetch(`${base}/cases/by-hash/${hash}`);
+    expect(byHash.status).toBe(200);
+    expect(JSON.stringify(await byHash.json())).not.toContain(c.clues[3]!.text);
+    expect((await fetch(`${base}/cases/by-hash/${'0'.repeat(32)}`)).status).toBe(404);
+
     expect((await fetch(`${base}/cases/lineup-999`)).status).toBe(404);
     expect((await fetch(`${base}/cases/lineup-010`, { method: 'POST' })).status).toBe(405);
     await close();
+  });
+});
+
+describe('faucet route and CORS', () => {
+  it('serves POST /faucet only when configured, sends CORS headers when asked, and caps the body', async () => {
+    const v = freshVault();
+    const calls: unknown[] = [];
+    const server = createCaseServer({
+      cards: new Map(),
+      vault: v,
+      reader: new FakeAdmin(),
+      faucet: async (b) => (calls.push(b), { status: 200, body: { ok: true } }),
+      allowOrigin: 'https://play.example',
+    });
+    await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    const post = (body: string) => fetch(`${base}/faucet`, { method: 'POST', body, headers: { 'content-type': 'application/json' } });
+    const ok = await post(JSON.stringify({ wallet: 'w' }));
+    expect(ok.status).toBe(200);
+    expect(ok.headers.get('access-control-allow-origin')).toBe('https://play.example');
+    expect(calls).toEqual([{ wallet: 'w' }]);
+    expect((await post('not json')).status).toBe(400);
+    expect((await post('x'.repeat(5_000))).status).toBe(413);
+    const pre = await fetch(`${base}/faucet`, { method: 'OPTIONS' });
+    expect(pre.status).toBe(204);
+    expect(pre.headers.get('access-control-allow-methods')).toMatch(/POST/);
+    await new Promise((r) => server.close(r));
+
+    const bare = createCaseServer({ cards: new Map(), vault: v, reader: new FakeAdmin() });
+    await new Promise<void>((r) => bare.listen(0, '127.0.0.1', r));
+    const b2 = `http://127.0.0.1:${(bare.address() as AddressInfo).port}`;
+    const r = await fetch(`${b2}/faucet`, { method: 'POST', body: '{}' });
+    expect(r.status).toBe(405); // no faucet on a server that was not given one
+    expect(r.headers.get('access-control-allow-origin')).toBeNull();
+    await new Promise((x) => bare.close(x));
   });
 });
 

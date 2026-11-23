@@ -13,7 +13,7 @@ export function EvidenceTape({
   pauseUntil: number;
   closed: boolean;
 }) {
-  const left = ROUND_LENGTH_SECS - t;
+  const left = Math.max(0, ROUND_LENGTH_SECS - t);
   const paused = !closed && t < pauseUntil;
   return (
     <div className="border border-line bg-raised px-4 py-3">
@@ -32,7 +32,7 @@ export function EvidenceTape({
         </p>
       </div>
       <div className="relative mt-3 h-3 bg-silhouette" aria-hidden="true">
-        <div className="absolute inset-y-0 left-0 bg-tungsten" style={{ width: `${(t / ROUND_LENGTH_SECS) * 100}%` }} />
+        <div className="absolute inset-y-0 left-0 bg-tungsten" style={{ width: `${Math.min(100, Math.max(0, (t / ROUND_LENGTH_SECS) * 100))}%` }} />
         {Array.from({ length: CLUE_COUNT }, (_, i) => (
           <span
             key={i}
