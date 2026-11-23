@@ -49,6 +49,13 @@ pub fn claim_handler(ctx: Context<Claim>) -> Result<()> {
     // Books the payout against the budget (invariant I4); fails on a closed window or the wrong state.
     round.settle_claim(payout, now)?;
     ctx.accounts.receipt.settled = true;
+    let culprit_shares = ctx
+        .accounts
+        .position
+        .shares
+        .get(round.winner as usize)
+        .copied()
+        .unwrap_or(0);
 
     if payout > 0 {
         let id = round.round_id.to_le_bytes();
@@ -70,7 +77,9 @@ pub fn claim_handler(ctx: Context<Claim>) -> Result<()> {
     emit!(Claimed {
         round: round.key(),
         owner: ctx.accounts.player.key(),
-        payout
+        payout,
+        deposit: ctx.accounts.receipt.deposited,
+        culprit_shares
     });
     Ok(())
 }

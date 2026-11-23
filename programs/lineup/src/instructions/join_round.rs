@@ -1,5 +1,6 @@
 use crate::constants::*;
 use crate::error::LineupError;
+use crate::events::Joined;
 use crate::state::{Config, Position, Receipt, Round};
 use anchor_lang::prelude::*;
 use anchor_spl::token::{self, Token, TokenAccount, Transfer};
@@ -84,5 +85,10 @@ pub fn join_round_handler(ctx: Context<JoinRound>, deposit: u64) -> Result<()> {
     r.deposited = deposit;
     r.settled = false;
     r.bump = ctx.bumps.receipt;
+    emit!(Joined {
+        round: round.key(),
+        owner: ctx.accounts.player.key(),
+        deposit
+    });
     Ok(())
 }

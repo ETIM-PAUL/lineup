@@ -49,6 +49,17 @@ pub struct Claimed {
     pub round: Pubkey,
     pub owner: Pubkey,
     pub payout: u64,
+    /// What the player put in, so an indexer can compute profit from this event alone.
+    pub deposit: u64,
+    /// Shares of the culprit held at close. Greater than zero means the player solved the case.
+    pub culprit_shares: u64,
+}
+
+#[event]
+pub struct Joined {
+    pub round: Pubkey,
+    pub owner: Pubkey,
+    pub deposit: u64,
 }
 
 #[event]

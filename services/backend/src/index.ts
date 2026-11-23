@@ -14,3 +14,7 @@ if (process.argv[1]?.endsWith('index.ts')) console.log(`lineup backend (round le
 export * from './faucet/faucet';
 export * from './faucet/mint';
 export * from './cases/collectible';
+export * from './indexer/events';
+export * from './indexer/index-state';
+export * from './indexer/tail';
+export * from './indexer/solana';

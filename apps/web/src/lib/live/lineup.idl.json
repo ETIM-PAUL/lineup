@@ -3405,6 +3405,19 @@
       ]
     },
     {
+      "name": "Joined",
+      "discriminator": [
+        16,
+        20,
+        44,
+        48,
+        132,
+        189,
+        68,
+        98
+      ]
+    },
+    {
       "name": "MarketClosed",
       "discriminator": [
         86,
@@ -3992,6 +4005,20 @@
           {
             "name": "payout",
             "type": "u64"
+          },
+          {
+            "name": "deposit",
+            "docs": [
+              "What the player put in, so an indexer can compute profit from this event alone."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "culprit_shares",
+            "docs": [
+              "Shares of the culprit held at close. Greater than zero means the player solved the case."
+            ],
+            "type": "u64"
           }
         ]
       }
@@ -4282,6 +4309,26 @@
           },
           {
             "name": "amount",
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Joined",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "round",
+            "type": "pubkey"
+          },
+          {
+            "name": "owner",
+            "type": "pubkey"
+          },
+          {
+            "name": "deposit",
             "type": "u64"
           }
         ]

@@ -11,6 +11,8 @@ import { createServer, type Server } from 'node:http';
 import type { CaseFile } from '@lineup/case-generator';
 import { caseIdFromString } from '@lineup/shared/commit';
 import { buildBundle, verifyBundle } from './bundle';
+import type { GameIndex } from '../indexer/index-state';
+import { classify, type RoundInfo } from '../indexer/solana';
 import { parseFacts, renderMetadata, renderSvg } from './collectible';
 import type { CaseAdmin } from './sealing';
 import type { Vault } from './vault';
@@ -38,7 +40,22 @@ export interface ServerDeps {
   allowOrigin?: string;
   /** Public base URL of this service, used in collectible metadata. */
   publicBase?: string;
+  /** Leaderboards and profiles. Omit to serve none. */
+  index?: GameIndex;
+  /** Lists rounds for the lobby. */
+  rounds?: () => Promise<RoundInfo[]>;
+  /** Unix seconds; injectable so daily boundaries can be tested. */
+  now?: () => number;
+  /** For /index/status: how far behind the indexer is. */
+  indexStatus?: () => { last: string | null; lastPollAt: number | null };
 }
+
+const usdc = (micro: bigint) => {
+  const neg = micro < 0n;
+  const v = neg ? -micro : micro;
+  const cents = (v + 5_000n) / 10_000n;
+  return `${neg ? '-' : ''}${cents / 100n}.${String(cents % 100n).padStart(2, '0')}`;
+};
 
 const hex = (b: Uint8Array) => Buffer.from(b).toString('hex');
 
@@ -84,6 +101,29 @@ export function createCaseServer(d: ServerDeps): Server {
         }
         res.writeHead(200, { 'content-type': 'image/svg+xml', 'cache-control': 'public, max-age=31536000, immutable', ...cors });
         return res.end(renderSvg(facts));
+      }
+      if (d.index && path === '/leaderboard') {
+        const period = url.searchParams.get('period') === 'daily' ? 'daily' : 'all';
+        const limit = Math.min(Math.max(Number(url.searchParams.get('limit') ?? 50) || 50, 1), 200);
+        const now = (d.now ?? (() => Math.floor(Date.now() / 1000)))();
+        const rows = d.index.leaderboard(period, now, limit).map((r) => ({ ...r, profit: usdc(r.profit) }));
+        return send(200, { period, updatedAt: now, rows });
+      }
+      const prof = /^\/profile\/([1-9A-HJ-NP-Za-km-z]{32,44})$/.exec(path);
+      if (d.index && prof) {
+        const now = (d.now ?? (() => Math.floor(Date.now() / 1000)))();
+        const p = d.index.profile(prof[1]!, now);
+        if (!p) return send(404, { error: 'no activity for this wallet yet' });
+        return send(200, { ...p, profit: usdc(p.profit), recent: p.recent.map((r) => ({ round: r.round, solved: r.solved, deposit: usdc(r.deposit), payout: usdc(r.payout), profit: usdc(r.payout - r.deposit), at: r.at })) });
+      }
+      if (d.rounds && path === '/rounds') {
+        const now = (d.now ?? (() => Math.floor(Date.now() / 1000)))();
+        const list = await d.rounds();
+        return send(200, { now, rounds: list.map((r) => ({ ...r, status: classify(r.state, r.startTs, r.endTs, now), winner: r.winner ?? (d.index?.winnerOf(r.round) ?? null) })) });
+      }
+      if (d.indexStatus && path === '/index/status') {
+        const s = d.indexStatus();
+        return send(200, { ...s, players: d.index?.size() ?? 0 });
       }
       const byHash = /^\/cases\/by-hash\/([0-9a-f]{32})$/.exec(path);
       if (byHash) {

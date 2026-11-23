@@ -10,10 +10,15 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { poolErrors, type CaseFile } from '@lineup/case-generator';
 import { endpoints } from '@lineup/shared';
-import { Connection, Keypair } from '@solana/web3.js';
+import { Connection, Keypair, PublicKey } from '@solana/web3.js';
 import { SolanaCaseAdmin } from './cases/chain';
 import { createCaseServer, publicCard } from './cases/server';
 import { createFaucet } from './faucet/faucet';
+import { eventParser } from './indexer/events';
+import { GameIndex } from './indexer/index-state';
+import { listRounds, SolanaSource } from './indexer/solana';
+import { Tailer } from './indexer/tail';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { solanaMinter } from './faucet/mint';
 import { sealApprovedCase } from './cases/sealing';
 import { parseKey, Vault } from './cases/vault';
@@ -62,7 +67,20 @@ async function main(cmd?: string) {
             }),
           })
         : undefined;
-    createCaseServer({ cards, vault, reader: chain, faucet, allowOrigin: process.env.ALLOW_ORIGIN, publicBase: process.env.PUBLIC_BASE_URL }).listen(port, () => console.log(`case service on :${port} with ${cards.size} cases`));
+    // The indexer follows the program's transactions and keeps leaderboards and profiles current.
+    const index = new GameIndex();
+    const tailer = new Tailer({ source: new SolanaSource(connection, new PublicKey(idl.address)), parse: eventParser(idl).parse, index });
+    const snapshotPath = join(ROOT, 'data/index.json');
+    if (existsSync(snapshotPath)) tailer.restore(readFileSync(snapshotPath, 'utf8'));
+    let lastPollAt: number | null = null;
+    const pollMs = Number(process.env.INDEX_POLL_MS ?? 2_000);
+    tailer.run(pollMs, (e) => console.error('indexer:', e.message));
+    setInterval(() => {
+      lastPollAt = Math.floor(Date.now() / 1000);
+      mkdirSync(join(ROOT, 'data'), { recursive: true });
+      writeFileSync(snapshotPath, tailer.snapshot());
+    }, 15_000);
+    createCaseServer({ cards, vault, reader: chain, faucet, index, rounds: () => listRounds(connection, idl, Math.floor(Date.now() / 1000)), indexStatus: () => ({ last: tailer.last, lastPollAt }), allowOrigin: process.env.ALLOW_ORIGIN, publicBase: process.env.PUBLIC_BASE_URL }).listen(port, () => console.log(`case service on :${port} with ${cards.size} cases`));
     return;
   }
   console.log('commands: seal | serve');

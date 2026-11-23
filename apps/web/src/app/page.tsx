@@ -1,6 +1,6 @@
 import { ButtonLink } from "@/components/Button";
 import { LineupWall } from "@/components/LineupWall";
-import { ROUNDS } from "@/lib/mock-data";
+import { RoundsList } from "@/components/RoundsList";
 
 const STEPS = [
   { title: "Read the case", body: "Four suspects, one crime. The answer is sealed before trading starts." },
@@ -31,34 +31,7 @@ export default function Lobby() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6" aria-labelledby="rounds-h">
-        <h2 id="rounds-h" className="text-4xl">Rounds</h2>
-        <ul className="mt-4 divide-y divide-line border-y border-line">
-          {ROUNDS.map((r) => (
-            <li key={r.id} className="flex flex-wrap items-center gap-x-6 gap-y-2 py-4">
-              <span
-                className={`w-24 shrink-0 border-2 px-2 py-0.5 text-center font-display text-xl font-bold ${
-                  r.status === "live" ? "border-tungsten text-tungsten" : "border-line text-dim"
-                }`}
-              >
-                {r.status === "live" ? "Live now" : r.status === "next" ? "Next up" : "Finished"}
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="text-xl font-bold">{r.caseTitle}</p>
-                <p className="text-sm text-dim">
-                  {r.detectives} detectives · {r.note}
-                </p>
-              </div>
-              {r.status === "live" ? <ButtonLink href="/round">Join the round</ButtonLink> : null}
-              {r.status === "done" ? (
-                <ButtonLink href="/round/reveal" variant="quiet">
-                  See the reveal
-                </ButtonLink>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      </section>
+      <RoundsList />
 
       <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6" aria-labelledby="how-h">
         <h2 id="how-h" className="text-4xl">How a round works</h2>

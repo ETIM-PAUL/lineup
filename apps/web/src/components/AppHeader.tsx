@@ -10,6 +10,7 @@ const NAV = [
   { href: "/round", label: "Live round" },
   { href: "/collection", label: "Case files" },
   { href: "/leaderboard", label: "Leaderboard" },
+  { href: "/profile", label: "My record" },
 ];
 
 export function AppHeader() {

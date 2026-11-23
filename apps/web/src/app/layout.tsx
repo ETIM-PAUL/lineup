@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { Big_Shoulders, Courier_Prime } from "next/font/google";
 import "./globals.css";
 import { AppHeader } from "@/components/AppHeader";
@@ -33,7 +34,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           >
             Skip to content
           </a>
-          <AppHeader />
+          {/* usePathname() is only known at request time on dynamic routes, so the header waits behind Suspense. */}
+          <Suspense fallback={<header className="h-16 border-b border-line" />}>
+            <AppHeader />
+          </Suspense>
           <div id="main" className="flex-1">
             {children}
           </div>

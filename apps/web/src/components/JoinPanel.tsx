@@ -38,7 +38,7 @@ export function JoinPanel({ live, join }: { live: Pick<Live, "place" | "position
         <p className="mt-2 text-sm text-dim">Your deposit of {usd(live.position?.cash ?? 0)} is in. One more approval moves it to the fast lane so you can trade.</p>
       ) : (
         <>
-          <p className="mt-2 text-sm text-dim">One deposit per round. Devnet funds only. Nothing here is real money.</p>
+          <p className="mt-2 text-sm text-dim">One deposit per round. Devnet funds only. Nothing here is real money. Positions are public while a round is live, so other players can see what you hold.</p>
           <div className="mt-3 flex items-end gap-2">
             <div>
               <label htmlFor="deposit" className="text-sm text-dim">
