@@ -8,6 +8,74 @@
   },
   "instructions": [
     {
+      "name": "allow_wallet",
+      "docs": [
+        "Admin: lift a bar."
+      ],
+      "discriminator": [
+        32,
+        0,
+        157,
+        78,
+        181,
+        160,
+        38,
+        67
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "deny",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  110,
+                  121
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "wallet"
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "wallet",
+          "type": "pubkey"
+        }
+      ]
+    },
+    {
       "name": "buy",
       "docs": [
         "ER: buy whole shares of a suspect. Fails if the all-in cost exceeds `max_cost`."
@@ -764,177 +832,6 @@
       ]
     },
     {
-      "name": "delegate",
-      "docs": [
-        "Hand the ping account to the delegation program so an ER validator can run it.",
-        "The first remaining account (optional) pins a specific ER validator."
-      ],
-      "discriminator": [
-        90,
-        147,
-        75,
-        178,
-        85,
-        88,
-        4,
-        137
-      ],
-      "accounts": [
-        {
-          "name": "payer",
-          "signer": true
-        },
-        {
-          "name": "buffer_pda",
-          "writable": true,
-          "pda": {
-            "seeds": [
-              {
-                "kind": "const",
-                "value": [
-                  98,
-                  117,
-                  102,
-                  102,
-                  101,
-                  114
-                ]
-              },
-              {
-                "kind": "account",
-                "path": "pda"
-              }
-            ],
-            "program": {
-              "kind": "const",
-              "value": [
-                70,
-                19,
-                233,
-                7,
-                41,
-                146,
-                132,
-                37,
-                80,
-                81,
-                103,
-                213,
-                241,
-                131,
-                15,
-                222,
-                14,
-                164,
-                168,
-                39,
-                141,
-                25,
-                233,
-                158,
-                195,
-                158,
-                203,
-                189,
-                231,
-                48,
-                246,
-                222
-              ]
-            }
-          }
-        },
-        {
-          "name": "delegation_record_pda",
-          "writable": true,
-          "pda": {
-            "seeds": [
-              {
-                "kind": "const",
-                "value": [
-                  100,
-                  101,
-                  108,
-                  101,
-                  103,
-                  97,
-                  116,
-                  105,
-                  111,
-                  110
-                ]
-              },
-              {
-                "kind": "account",
-                "path": "pda"
-              }
-            ],
-            "program": {
-              "kind": "account",
-              "path": "delegation_program"
-            }
-          }
-        },
-        {
-          "name": "delegation_metadata_pda",
-          "writable": true,
-          "pda": {
-            "seeds": [
-              {
-                "kind": "const",
-                "value": [
-                  100,
-                  101,
-                  108,
-                  101,
-                  103,
-                  97,
-                  116,
-                  105,
-                  111,
-                  110,
-                  45,
-                  109,
-                  101,
-                  116,
-                  97,
-                  100,
-                  97,
-                  116,
-                  97
-                ]
-              },
-              {
-                "kind": "account",
-                "path": "pda"
-              }
-            ],
-            "program": {
-              "kind": "account",
-              "path": "delegation_program"
-            }
-          }
-        },
-        {
-          "name": "pda",
-          "writable": true
-        },
-        {
-          "name": "owner_program",
-          "address": "5iZ9ZUE9LaizSBPuEZxDm3xzYy9myBoG7azPFBuiEXY9"
-        },
-        {
-          "name": "delegation_program",
-          "address": "DELeGGvXpWV2fqJUhqcF5ZSYMS4JTLjteaAMARRSaeSh"
-        },
-        {
-          "name": "system_program",
-          "address": "11111111111111111111111111111111"
-        }
-      ],
-      "args": []
-    },
-    {
       "name": "delegate_market",
       "docs": [
         "Anyone: delegate the round's Market to the round's ER validator."
@@ -1365,6 +1262,78 @@
       "args": []
     },
     {
+      "name": "deny_wallet",
+      "docs": [
+        "Admin: bar a wallet from joining new rounds."
+      ],
+      "discriminator": [
+        56,
+        105,
+        98,
+        116,
+        228,
+        40,
+        207,
+        120
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "deny",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  100,
+                  101,
+                  110,
+                  121
+                ]
+              },
+              {
+                "kind": "arg",
+                "path": "wallet"
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "wallet",
+          "type": "pubkey"
+        }
+      ]
+    },
+    {
       "name": "finalize_close",
       "docs": [
         "Anyone: copy the Market's final state onto the Round once it is back on Solana and Closed."
@@ -1442,101 +1411,6 @@
               }
             ]
           }
-        }
-      ],
-      "args": []
-    },
-    {
-      "name": "increment",
-      "docs": [
-        "Increment. Works on Solana and, once delegated, on the Ephemeral Rollup."
-      ],
-      "discriminator": [
-        11,
-        18,
-        104,
-        9,
-        104,
-        174,
-        59,
-        33
-      ],
-      "accounts": [
-        {
-          "name": "ping",
-          "writable": true,
-          "pda": {
-            "seeds": [
-              {
-                "kind": "const",
-                "value": [
-                  112,
-                  105,
-                  110,
-                  103
-                ]
-              },
-              {
-                "kind": "account",
-                "path": "ping.owner",
-                "account": "Ping"
-              }
-            ]
-          }
-        }
-      ],
-      "args": []
-    },
-    {
-      "name": "increment_and_commit",
-      "docs": [
-        "Increment inside the ER, then commit the new state to Solana (account stays delegated)."
-      ],
-      "discriminator": [
-        1,
-        27,
-        135,
-        183,
-        234,
-        124,
-        35,
-        207
-      ],
-      "accounts": [
-        {
-          "name": "payer",
-          "writable": true,
-          "signer": true
-        },
-        {
-          "name": "ping",
-          "writable": true,
-          "pda": {
-            "seeds": [
-              {
-                "kind": "const",
-                "value": [
-                  112,
-                  105,
-                  110,
-                  103
-                ]
-              },
-              {
-                "kind": "account",
-                "path": "payer"
-              }
-            ]
-          }
-        },
-        {
-          "name": "magic_program",
-          "address": "Magic11111111111111111111111111111111111111"
-        },
-        {
-          "name": "magic_context",
-          "writable": true,
-          "address": "MagicContext1111111111111111111111111111111"
         }
       ],
       "args": []
@@ -1662,55 +1536,6 @@
           "type": "string"
         }
       ]
-    },
-    {
-      "name": "initialize",
-      "docs": [
-        "Create the caller's ping account (count = 0)."
-      ],
-      "discriminator": [
-        175,
-        175,
-        109,
-        31,
-        13,
-        152,
-        155,
-        237
-      ],
-      "accounts": [
-        {
-          "name": "ping",
-          "writable": true,
-          "pda": {
-            "seeds": [
-              {
-                "kind": "const",
-                "value": [
-                  112,
-                  105,
-                  110,
-                  103
-                ]
-              },
-              {
-                "kind": "account",
-                "path": "user"
-              }
-            ]
-          }
-        },
-        {
-          "name": "user",
-          "writable": true,
-          "signer": true
-        },
-        {
-          "name": "system_program",
-          "address": "11111111111111111111111111111111"
-        }
-      ],
-      "args": []
     },
     {
       "name": "initialize_config",
@@ -2938,6 +2763,53 @@
       ]
     },
     {
+      "name": "set_paused",
+      "docs": [
+        "Admin: stop new rounds, joins and openings (or resume). Claims and refunds always keep working."
+      ],
+      "discriminator": [
+        91,
+        60,
+        125,
+        192,
+        176,
+        225,
+        166,
+        218
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true
+        },
+        {
+          "name": "config",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "args": [
+        {
+          "name": "paused",
+          "type": "bool"
+        }
+      ]
+    },
+    {
       "name": "sweep",
       "docs": [
         "Anyone: after the claim window, send what is left to the treasury and settle the round."
@@ -3032,55 +2904,50 @@
       "args": []
     },
     {
-      "name": "undelegate",
+      "name": "transfer_admin",
       "docs": [
-        "Commit the final state and return ownership of the account to this program."
+        "Admin: hand the admin role and the treasury to a new key. The new key must sign too."
       ],
       "discriminator": [
-        131,
-        148,
-        180,
-        198,
-        91,
-        104,
         42,
-        238
+        242,
+        66,
+        106,
+        228,
+        10,
+        111,
+        156
       ],
       "accounts": [
         {
-          "name": "payer",
-          "writable": true,
+          "name": "admin",
           "signer": true
         },
         {
-          "name": "ping",
+          "name": "new_admin",
+          "signer": true
+        },
+        {
+          "name": "config",
           "writable": true,
           "pda": {
             "seeds": [
               {
                 "kind": "const",
                 "value": [
-                  112,
-                  105,
+                  99,
+                  111,
                   110,
+                  102,
+                  105,
                   103
                 ]
-              },
-              {
-                "kind": "account",
-                "path": "payer"
               }
             ]
           }
         },
         {
-          "name": "magic_program",
-          "address": "Magic11111111111111111111111111111111111111"
-        },
-        {
-          "name": "magic_context",
-          "writable": true,
-          "address": "MagicContext1111111111111111111111111111111"
+          "name": "new_treasury"
         }
       ],
       "args": []
@@ -3221,6 +3088,19 @@
       ]
     },
     {
+      "name": "Deny",
+      "discriminator": [
+        113,
+        223,
+        148,
+        243,
+        162,
+        151,
+        239,
+        186
+      ]
+    },
+    {
       "name": "Draw",
       "discriminator": [
         225,
@@ -3244,19 +3124,6 @@
         227,
         198,
         154
-      ]
-    },
-    {
-      "name": "Ping",
-      "discriminator": [
-        211,
-        171,
-        52,
-        93,
-        150,
-        46,
-        122,
-        79
       ]
     },
     {
@@ -4230,6 +4097,25 @@
       }
     },
     {
+      "name": "Deny",
+      "docs": [
+        "Marker for a barred wallet. PDA `[\"deny\", wallet]`; existence is the flag."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "wallet",
+            "type": "pubkey"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
       "name": "Draw",
       "docs": [
         "What the VRF decided for one round. PDA `[\"draw\", round]`. Stays on Solana."
@@ -4527,22 +4413,6 @@
           },
           {
             "name": "Closed"
-          }
-        ]
-      }
-    },
-    {
-      "name": "Ping",
-      "type": {
-        "kind": "struct",
-        "fields": [
-          {
-            "name": "owner",
-            "type": "pubkey"
-          },
-          {
-            "name": "count",
-            "type": "u64"
           }
         ]
       }

@@ -16,6 +16,11 @@ export class SolanaCaseAdmin implements CaseAdmin {
     this.P = pdas(new PublicKey(o.idl.address));
   }
 
+  /** The admin recorded in the program's Config. The case service uses it to refuse to run with that key. */
+  async adminKey(): Promise<PublicKey> {
+    return (await (this.prog.account as any).config.fetch(this.P.config()[0])).admin as PublicKey;
+  }
+
   async fetchCase(caseId16: Uint8Array): Promise<OnchainCase | null> {
     const a = await (this.prog.account as any).case.fetchNullable(this.P.case(caseId16)[0]);
     if (!a) return null;

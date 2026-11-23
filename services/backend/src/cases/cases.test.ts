@@ -310,4 +310,36 @@ describe('a whole round: sealed, then released on time and matching the chain', 
     });
     expect(chain.status).toBe('revealed');
   });
+
+  it('limits requests per address, shares one rounds scan between callers, and passes the caller to the faucet', async () => {
+    const v = freshVault();
+    const c = approved();
+    let scans = 0;
+    const seen: (string | undefined)[] = [];
+    const server = createCaseServer({
+      cards: new Map([[c.case_id, publicCard(c)]]),
+      vault: v,
+      reader: new FakeAdmin(),
+      maxPerMinute: 6,
+      rounds: async () => (scans++, []),
+      faucet: async (_b, ip) => (seen.push(ip), { status: 200, body: { ok: true } }),
+    });
+    await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+
+    await fetch(`${base}/rounds`);
+    await fetch(`${base}/rounds`);
+    expect(scans).toBe(1); // second call came from the cache
+    await fetch(`${base}/faucet`, { method: 'POST', body: JSON.stringify({ wallet: 'x' }) });
+    expect(seen[0]).toMatch(/127\.0\.0\.1/);
+    // X-Forwarded-For is ignored unless the operator says there is a proxy.
+    await fetch(`${base}/faucet`, { method: 'POST', body: '{}', headers: { 'x-forwarded-for': '6.6.6.6' } });
+    expect(seen[1]).not.toBe('6.6.6.6');
+
+    for (let i = 0; i < 3; i++) await fetch(`${base}/health`);
+    const limited = await fetch(`${base}/health`);
+    expect(limited.status).toBe(429);
+    expect(limited.headers.get('retry-after')).toBe('60');
+    await new Promise((r) => server.close(r));
+  });
 });

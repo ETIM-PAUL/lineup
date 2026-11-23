@@ -6,7 +6,7 @@ A murder mystery where every suspect is a stock. Clues drop live, prices move, a
 
 | Path | What it is |
 |---|---|
-| `programs/lineup` | Anchor program: phase 4 account layouts and rules in `state/`, `math.rs`; phase 3 hello-world instructions until the real loop replaces them (phases 6-10) |
+| `programs/lineup` | Anchor program: phase 4 account layouts and rules in `state/`, `math.rs`; instructions for config, cases, rounds, trading, settlement, the VRF draw, collectibles and admin controls |
 | `apps/web` | Next.js web app. Phase 5 design system and clickable prototype on mock data (`/`, `/round`, `/round/reveal`, `/collection`, `/leaderboard`, `/design`) |
 | `services/backend` | Case sealing and clue release service (stub until phase 12) |
 | `packages/shared` | Game parameters (phase 1), Solana / Ephemeral Rollup endpoints, float LMSR, commit-reveal sealer, and the Python-generated test vectors the program is checked against |
@@ -37,7 +37,6 @@ cp keys/lineup-program.json target/deploy/lineup-keypair.json
 # fund keys/deployer.json with ~5 devnet SOL at https://faucet.solana.com
 anchor deploy --provider.cluster devnet --provider.wallet keys/deployer.json
 pnpm devnet:setup       # creates our test USDC mint and mints some to the deployer
-pnpm devnet:hello       # delegate -> run on the ER -> commit -> undelegate
 ```
 
 Deployed on devnet (phase 3):
@@ -53,3 +52,11 @@ Endpoints (from `packages/shared/src/endpoints.ts`): Solana devnet `https://api.
 ## CI
 
 `.github/workflows/ci.yml` runs on every PR: TypeScript typecheck, tests, lint, web build and case validation, plus `cargo fmt`, `clippy` and `cargo test` for the program. A full `anchor build` and ER integration tests are added in phase 4 when the real program has tests.
+
+## Trust assumptions
+
+- The operator seals every case and holds the secret needed to reveal it. It cannot touch deposits, but it can decline
+  to reveal, which turns a round into a full refund after 10 minutes. Nobody loses a deposit; a win can be cancelled.
+- Trading and settlement run on one MagicBlock validator, pinned in the config. Its committed state is trusted.
+- The case draw uses the MagicBlock VRF oracle.
+- The admin can pause new rounds and bar wallets. Neither blocks claims or refunds.

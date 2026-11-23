@@ -17,7 +17,7 @@
  * Needs the program deployed (with the phase 9 instructions) and the deployer funded.
  */
 import { createHash, randomInt } from 'node:crypto';
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import anchor, { AnchorProvider, Program, type Idl } from '@anchor-lang/core';
 
@@ -223,6 +223,8 @@ async function main() {
   const c = cluster();
   const { base, er, erValidator } = connections(c);
   const admin = loadKeypair(DEPLOYER_PATH);
+  // After `pnpm devnet:faucet-key` the test mint's authority is the faucet key, not the deployer.
+  const minter = existsSync(resolve(ROOT, 'keys/faucet.json')) ? loadKeypair('keys/faucet.json') : admin;
   const mintKp = loadKeypair(USDC_MINT_PATH);
   const mint = mintKp.publicKey;
   const baseProg = program(base, admin);
@@ -313,9 +315,9 @@ async function main() {
       ixs.push(SystemProgram.transfer({ fromPubkey: admin.publicKey, toPubkey: t.kp.publicKey, lamports: 20_000_000 }));
       if (t.session) ixs.push(SystemProgram.transfer({ fromPubkey: admin.publicKey, toPubkey: t.session.publicKey, lamports: 3_000_000 }));
       ixs.push(createAssociatedTokenAccountIdempotentInstruction(admin.publicKey, t.usdc, t.kp.publicKey, mint));
-      ixs.push(createMintToInstruction(mint, t.usdc, admin.publicKey, 100n * U));
+      ixs.push(createMintToInstruction(mint, t.usdc, minter.publicKey, 100n * U));
     }
-    await sendBase(base, [admin], ixs, 400_000);
+    await sendBase(base, minter === admin ? [admin] : [admin, minter], ixs, 400_000);
   }
   console.log(`funded ${traders.length} traders`);
 

@@ -6,8 +6,9 @@ use anchor_lang::prelude::*;
 use session_keys::{session_auth_or, Session, SessionError, SessionTokenV2};
 
 /// Runs on the Ephemeral Rollup against the delegated Market and Position. The position's owner may
-/// trade, or a session key the owner approved for this program (it can trade and nothing else, so a
-/// stolen session key can never withdraw: the worst case is the Position's own cash).
+/// trade, or a session key the owner approved for this program (it can trade and send the Position back to Solana,
+/// nothing else, so a stolen session key can never withdraw: the worst case is the Position's own cash, or a Position
+/// pulled off the rollup early, which the owner can delegate again while the round is open).
 #[derive(Accounts, Session)]
 pub struct Trade<'info> {
     pub signer: Signer<'info>,

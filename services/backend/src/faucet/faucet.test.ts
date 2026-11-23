@@ -65,4 +65,30 @@ describe('faucet', () => {
     fail = false;
     expect((await f({ wallet: w })).status).toBe(200);
   });
+
+  it('limits how many wallets one connection can fund per day', async () => {
+    const { f, minted, advance } = setup({ perIpPerDay: 2 });
+    expect((await f({ wallet: wallet() }, '1.2.3.4')).status).toBe(200);
+    expect((await f({ wallet: wallet() }, '1.2.3.4')).status).toBe(200);
+    expect((await f({ wallet: wallet() }, '1.2.3.4')).status).toBe(429);
+    expect((await f({ wallet: wallet() }, '5.6.7.8')).status).toBe(200); // another connection is unaffected
+    expect(minted).toHaveLength(3);
+    advance(25 * 60 * 60 * 1000);
+    expect((await f({ wallet: wallet() }, '1.2.3.4')).status).toBe(200);
+  });
+  it('a failed mint does not use up the connection\'s allowance', async () => {
+    let fail = true;
+    const { f } = setup({ perIpPerDay: 1, mintTo: async () => void (fail && (() => { throw new Error('rpc'); })()) });
+    expect((await f({ wallet: wallet() }, '9.9.9.9')).status).toBe(500);
+    fail = false;
+    expect((await f({ wallet: wallet() }, '9.9.9.9')).status).toBe(200);
+  });
+  it('stops when the faucet is out of SOL instead of draining it', async () => {
+    let sol = false;
+    const { f, minted } = setup({ canAfford: async () => sol });
+    expect((await f({ wallet: wallet() })).status).toBe(429);
+    sol = true;
+    expect((await f({ wallet: wallet() })).status).toBe(200);
+    expect(minted).toHaveLength(1);
+  });
 });

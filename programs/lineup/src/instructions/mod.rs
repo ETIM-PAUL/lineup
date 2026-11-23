@@ -1,3 +1,4 @@
+pub mod admin;
 pub mod case_file;
 pub mod claim;
 pub mod close_position;
@@ -17,6 +18,7 @@ pub mod reveal;
 pub mod sweep;
 pub mod trade;
 
+pub use admin::*;
 pub use case_file::*;
 pub use claim::*;
 pub use close_position::*;

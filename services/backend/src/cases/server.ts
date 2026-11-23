@@ -16,6 +16,7 @@ import { classify, type RoundInfo } from '../indexer/solana';
 import { parseFacts, renderMetadata, renderSvg } from './collectible';
 import type { CaseAdmin } from './sealing';
 import type { Vault } from './vault';
+import { cached, RateLimiter } from './ratelimit';
 
 /** Only the fields phase 2 marks public when a round is scheduled. Built by whitelist, never by deleting fields. */
 export function publicCard(c: CaseFile) {
@@ -35,7 +36,7 @@ export interface ServerDeps {
   vault: Vault;
   reader: Pick<CaseAdmin, 'fetchCase'>;
   /** Handles POST /faucet bodies. Omit to serve no faucet (mainnet). */
-  faucet?: (body: unknown) => Promise<{ status: number; body: unknown }>;
+  faucet?: (body: unknown, ip?: string) => Promise<{ status: number; body: unknown }>;
   /** CORS origin for the web app, or '*'. Omit for same-origin only. */
   allowOrigin?: string;
   /** Public base URL of this service, used in collectible metadata. */
@@ -48,6 +49,10 @@ export interface ServerDeps {
   now?: () => number;
   /** For /index/status: how far behind the indexer is. */
   indexStatus?: () => { last: string | null; lastPollAt: number | null };
+  /** Requests one address may make per minute (default 120). */
+  maxPerMinute?: number;
+  /** Trust X-Forwarded-For for the caller's address. Only turn this on behind a proxy you control. */
+  trustProxy?: boolean;
 }
 
 const usdc = (micro: bigint) => {
@@ -60,6 +65,13 @@ const usdc = (micro: bigint) => {
 const hex = (b: Uint8Array) => Buffer.from(b).toString('hex');
 
 export function createCaseServer(d: ServerDeps): Server {
+  const limiter = new RateLimiter(d.maxPerMinute ?? 120, 60_000);
+  // The lobby list scans program accounts, so it is shared between callers for a few seconds.
+  const rounds = d.rounds ? cached(d.rounds, 5_000) : undefined;
+  const callerIp = (req: import('node:http').IncomingMessage) => {
+    const fwd = d.trustProxy ? String(req.headers['x-forwarded-for'] ?? '').split(',').pop()?.trim() : '';
+    return fwd || req.socket.remoteAddress || 'unknown';
+  };
   return createServer(async (req, res) => {
     const cors: Record<string, string> = d.allowOrigin
       ? { 'access-control-allow-origin': d.allowOrigin, 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'content-type' }
@@ -75,6 +87,11 @@ export function createCaseServer(d: ServerDeps): Server {
         res.writeHead(204, cors);
         return res.end();
       }
+      const ip = callerIp(req);
+      if (!limiter.allow(ip, Date.now())) {
+        res.setHeader('retry-after', '60');
+        return send(429, { error: 'Too many requests. Wait a minute and try again.' });
+      }
       if (req.method === 'POST' && path === '/faucet' && d.faucet) {
         let raw = '';
         for await (const chunk of req) {
@@ -87,7 +104,7 @@ export function createCaseServer(d: ServerDeps): Server {
         } catch {
           return send(400, { error: 'send JSON like {"wallet": "..."}' });
         }
-        const r = await d.faucet(parsed);
+        const r = await d.faucet(parsed, ip);
         return send(r.status, r.body);
       }
       if (req.method !== 'GET') return send(405, { error: 'method not allowed' });
@@ -116,9 +133,9 @@ export function createCaseServer(d: ServerDeps): Server {
         if (!p) return send(404, { error: 'no activity for this wallet yet' });
         return send(200, { ...p, profit: usdc(p.profit), recent: p.recent.map((r) => ({ round: r.round, solved: r.solved, deposit: usdc(r.deposit), payout: usdc(r.payout), profit: usdc(r.payout - r.deposit), at: r.at })) });
       }
-      if (d.rounds && path === '/rounds') {
+      if (rounds && path === '/rounds') {
         const now = (d.now ?? (() => Math.floor(Date.now() / 1000)))();
-        const list = await d.rounds();
+        const list = await rounds();
         return send(200, { now, rounds: list.map((r) => ({ ...r, status: classify(r.state, r.startTs, r.endTs, now), winner: r.winner ?? (d.index?.winnerOf(r.round) ?? null) })) });
       }
       if (d.indexStatus && path === '/index/status') {
