@@ -1,8 +1,9 @@
 /**
  *   CASE_VAULT_KEY=<64 hex> pnpm --filter @lineup/backend seal    seal every approved case onto the cluster
  *   CASE_VAULT_KEY=<64 hex> pnpm --filter @lineup/backend serve   serve public cards, reveal bundles and (FAUCET=1, devnet only) test USDC
+ *   CASE_VAULT_KEY=<64 hex> pnpm operator                         the operator console: seal cases, create rounds, run the keeper (this machine only)
  *
- * `seal` is the only command that loads the admin key. `serve` is the public-facing process: it never touches the
+ * `seal` and `operator` are the only commands that load the admin key; `operator` listens on 127.0.0.1 only. `serve` is the public-facing process: it never touches the
  * admin key. The faucet runs on its own key (FAUCET_KEYPAIR), which is the test mint's authority and nothing else.
  *
  * `seal` needs the deployer funded (each Case account costs rent) and the program deployed.
@@ -24,6 +25,10 @@ import { Tailer } from './indexer/tail';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { solanaMinter } from './faucet/mint';
 import { sealApprovedCase } from './cases/sealing';
+import { randomBytes } from 'node:crypto';
+import { createOperatorServer } from './operator/server';
+import { OperatorService } from './operator/service';
+import { SolanaOperator } from './operator/solana';
 import { parseKey, Vault } from './cases/vault';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
@@ -35,10 +40,10 @@ async function main(cmd?: string) {
   const vault = new Vault(join(ROOT, 'vault'), parseKey(process.env.CASE_VAULT_KEY));
   const idl = JSON.parse(readFileSync(join(ROOT, 'target/idl/lineup.json'), 'utf8'));
   const e = endpoints[(process.env.CLUSTER as 'devnet' | 'localnet') ?? 'devnet'];
-  const connection = new Connection(e.base.http, 'confirmed');
+  const connection = new Connection(process.env.BASE_RPC_URL ?? e.base.http, 'confirmed');
   const loadKey = (path: string) => Keypair.fromSecretKey(Uint8Array.from(JSON.parse(readFileSync(join(ROOT, path), 'utf8'))));
   // Only `seal` needs the admin key. The public server gets a throwaway one, enough to read accounts.
-  const admin = cmd === 'seal' ? loadKey(process.env.DEPLOYER_KEYPAIR ?? 'keys/deployer.json') : Keypair.generate();
+  const admin = cmd === 'seal' || cmd === 'operator' ? loadKey(process.env.DEPLOYER_KEYPAIR ?? 'keys/deployer.json') : Keypair.generate();
   const chain = new SolanaCaseAdmin({ idl, connection, admin });
 
   if (cmd === 'seal') {
@@ -55,6 +60,20 @@ async function main(cmd?: string) {
       console.log(`${c.case_id}: ${r}`);
     }
     console.log(`${created} created`);
+    return;
+  }
+  if (cmd === 'operator') {
+    const token = process.env.OPERATOR_TOKEN ?? randomBytes(24).toString('hex');
+    const port = Number(process.env.OPERATOR_PORT ?? 8788);
+    const cluster = process.env.CLUSTER ?? 'devnet';
+    const er = new Connection(e.er.http, { commitment: 'confirmed', wsEndpoint: e.er.ws });
+    const service = new OperatorService({ chain: new SolanaOperator({ idl, base: connection, er, admin, cluster }), vault, cases: loadCases() });
+    const allowedOrigins = ['http://localhost:3000', 'http://127.0.0.1:3000', ...(process.env.OPERATOR_ORIGINS?.split(',').map((x) => x.trim()).filter(Boolean) ?? [])];
+    createOperatorServer({ service, token, port, allowedOrigins }).listen(port, '127.0.0.1', () => {
+      console.log(`operator console API on http://127.0.0.1:${port} (${cluster}), admin ${admin.publicKey.toBase58()}`);
+      console.log(`operator token: ${token}`);
+      console.log('Open http://localhost:3000/operator (start the web app with OPERATOR_UI=1) and paste the token.');
+    });
     return;
   }
   if (cmd === 'serve') {
@@ -91,7 +110,7 @@ async function main(cmd?: string) {
     createCaseServer({ cards, vault, reader: chain, faucet, index, rounds: () => listRounds(connection, idl, Math.floor(Date.now() / 1000)), indexStatus: () => ({ last: tailer.last, lastPollAt }), allowOrigin: process.env.ALLOW_ORIGIN, publicBase: process.env.PUBLIC_BASE_URL, trustProxy: process.env.TRUST_PROXY === '1' }).listen(port, () => console.log(`case service on :${port} with ${cards.size} cases`));
     return;
   }
-  console.log('commands: seal | serve');
+  console.log('commands: seal | serve | operator');
 }
 main(process.argv[2]).catch((err) => {
   console.error(err instanceof Error ? err.message : err);

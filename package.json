@@ -14,6 +14,7 @@
     "format:check": "prettier --check .",
     "cases:validate": "python3 -I packages/case-generator/validate_case.py packages/case-generator/cases/*.json && pnpm --filter @lineup/case-generator cases verify",
     "program:build": "anchor build",
+    "operator": "pnpm --filter @lineup/backend operator",
     "devnet:setup": "pnpm --filter @lineup/scripts devnet-setup",
     "devnet:faucet-key": "pnpm --filter @lineup/scripts faucet-key",
     "devnet:round": "pnpm --filter @lineup/scripts round",

@@ -8,7 +8,8 @@
     "test": "vitest run --passWithNoTests",
     "dev": "tsx watch src/index.ts",
     "seal": "tsx src/cli.ts seal",
-    "serve": "tsx src/cli.ts serve"
+    "serve": "tsx src/cli.ts serve",
+    "operator": "tsx src/cli.ts operator"
   },
   "dependencies": {
     "@anchor-lang/core": "^1.2.2",

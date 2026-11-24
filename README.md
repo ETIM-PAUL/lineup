@@ -60,3 +60,16 @@ Endpoints (from `packages/shared/src/endpoints.ts`): Solana devnet `https://api.
 - Trading and settlement run on one MagicBlock validator, pinned in the config. Its committed state is trusted.
 - The case draw uses the MagicBlock VRF oracle.
 - The admin can pause new rounds and bar wallets. Neither blocks claims or refunds.
+
+## Operator console (this machine only)
+
+Sealing cases and creating rounds need the admin key, so they are not part of the public app. Instead:
+
+```bash
+CASE_VAULT_KEY=<64 hex> pnpm operator                       # prints a token; listens on 127.0.0.1 only
+cd apps/web && OPERATOR_UI=1 pnpm dev                        # then open http://localhost:3000/operator and paste the token
+```
+
+The page seals approved cases, creates a round (and runs its keeper: draw, clues, close, reveal), tops up the bond and pauses the program.
+It refuses to create a round when the pool is empty, a pooled case has no secrets in the vault, the bond is short or the program is paused.
+A case still needs a person to approve it first: `pnpm cases approve <id> "<name>"`.

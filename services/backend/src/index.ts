@@ -9,6 +9,10 @@ export * from './cases/sealing';
 export * from './cases/bundle';
 export * from './cases/server';
 export * from './cases/chain';
+export * from './operator/guards';
+export * from './operator/service';
+export * from './operator/server';
+export * from './operator/solana';
 
 if (process.argv[1]?.endsWith('index.ts')) console.log(`lineup backend (round length ${ROUND_LENGTH_SECS}s). Commands: pnpm --filter @lineup/backend seal | serve`);
 export * from './faucet/faucet';
