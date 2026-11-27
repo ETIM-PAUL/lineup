@@ -1,5 +1,5 @@
 # Public case service. Deploy from the repo root: fly deploy -c fly/api.toml
-app = "lineup-api"
+app = "lineup-mystery-api"
 primary_region = "iad"
 
 [build]
@@ -14,8 +14,8 @@ primary_region = "iad"
   VAULT_DIR = "/data/vault"
   DATA_DIR = "/data/index"
   PORT = "8787"
-  ALLOW_ORIGIN = "https://lineup-web.fly.dev"
-  PUBLIC_BASE_URL = "https://lineup-api.fly.dev"
+  ALLOW_ORIGIN = "https://lineup-mystery-web.fly.dev"
+  PUBLIC_BASE_URL = "https://lineup-mystery-api.fly.dev"
 
 [mounts]
   source = "lineup_data"

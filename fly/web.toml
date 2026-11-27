@@ -1,12 +1,12 @@
 # Web app. Deploy from the repo root: fly deploy -c fly/web.toml
-app = "lineup-web"
+app = "lineup-mystery-web"
 primary_region = "iad"
 
 [build]
   dockerfile = "../Dockerfile.web"
   [build.args]
-    NEXT_PUBLIC_FAUCET_URL = "https://lineup-api.fly.dev/faucet"
-    NEXT_PUBLIC_CASE_SERVICE_URL = "https://lineup-api.fly.dev"
+    NEXT_PUBLIC_FAUCET_URL = "https://lineup-mystery-api.fly.dev/faucet"
+    NEXT_PUBLIC_CASE_SERVICE_URL = "https://lineup-mystery-api.fly.dev"
     NEXT_PUBLIC_SCAN_RPC = "https://api.devnet.solana.com"
     # NEXT_PUBLIC_BASE_RPC: pass with --build-arg NEXT_PUBLIC_BASE_RPC=<devnet url> (optional)
 
