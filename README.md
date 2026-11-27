@@ -4,6 +4,8 @@ A murder mystery where every suspect is a stock. A crime is committed, four susp
 
 Built for MagicBlock Solana Blitz v10 (Entertainment Finance). Runs on Solana devnet with MagicBlock Ephemeral Rollups for fast trading.
 
+**Demo video:** [Watch the walkthrough](https://drive.google.com/file/d/1H3LWyuXn-6yI5bvaPgzhmtOvITAurAwf/view?usp=sharing)
+
 ![Lineup lobby: every suspect is a stock](assets/screenshots/lobby.png)
 
 <p align="center">
