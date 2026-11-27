@@ -1,0 +1,61 @@
+# Render Blueprint: the web app and the public case service.
+# New > Blueprint in the Render dashboard, pick this repo, then fill in the secrets it asks for.
+# The operator console and the admin key are NOT deployed. They stay on your own machine.
+services:
+  # Public case service: case cards, reveal bundles, faucet, leaderboards. Always on: its indexer follows the chain.
+  - type: web
+    name: lineup-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile.api
+    plan: starter # a persistent disk needs a paid instance
+    healthCheckPath: /health
+    autoDeploy: true
+    disk:
+      name: lineup-data
+      mountPath: /data # the sealed-case vault and the indexer's snapshot live here
+      sizeGB: 1
+    envVars:
+      - key: CLUSTER
+        value: devnet
+      - key: FAUCET
+        value: "1"
+      - key: FAUCET_KEYPAIR
+        value: env
+      - key: USDC_MINT
+        value: FjFrsNGMPFwtZ2Cy3txc5MM1QGt5P4LQLW7R4RpNR8r1
+      - key: TRUST_PROXY
+        value: "1"
+      - key: VAULT_DIR
+        value: /data/vault
+      - key: DATA_DIR
+        value: /data/index
+      # If Render gives these services different names than below, change these two to match.
+      - key: ALLOW_ORIGIN
+        value: https://lineup-web.onrender.com
+      - key: PUBLIC_BASE_URL
+        value: https://lineup-api.onrender.com
+      # Secrets: Render asks for these in the dashboard and they never go in the repo.
+      - key: CASE_VAULT_KEY
+        sync: false
+      - key: FAUCET_KEYPAIR_JSON
+        sync: false
+      - key: BASE_RPC_URL
+        sync: false
+
+  # The web app. The NEXT_PUBLIC_* values are baked into the browser bundle when the image is built.
+  - type: web
+    name: lineup-web
+    runtime: docker
+    dockerfilePath: ./Dockerfile.web
+    plan: starter
+    healthCheckPath: /
+    autoDeploy: true
+    envVars:
+      - key: NEXT_PUBLIC_FAUCET_URL
+        value: https://lineup-api.onrender.com/faucet
+      - key: NEXT_PUBLIC_CASE_SERVICE_URL
+        value: https://lineup-api.onrender.com
+      - key: NEXT_PUBLIC_BASE_RPC
+        sync: false
+      - key: NEXT_PUBLIC_SCAN_RPC
+        sync: false

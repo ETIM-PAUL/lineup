@@ -1,0 +1,17 @@
+# The public case service: case cards, reveal bundles, faucet, leaderboards.
+# It holds no admin key. Keys and the vault key arrive as host secrets; the vault lives on a volume.
+FROM node:22-slim
+RUN corepack enable
+WORKDIR /app
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
+COPY packages ./packages
+COPY services/backend ./services/backend
+RUN pnpm install --frozen-lockfile --filter "@lineup/backend..."
+
+# The backend reads the program's IDL from target/idl. The web app keeps a synced copy of it in the repo.
+COPY apps/web/src/lib/live/lineup.idl.json ./target/idl/lineup.json
+
+ENV PORT=8787
+EXPOSE 8787
+CMD ["pnpm", "--filter", "@lineup/backend", "serve"]

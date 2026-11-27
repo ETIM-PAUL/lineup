@@ -32,6 +32,7 @@ If the operator never reveals, the round turns into a full refund after 10 minut
 - [Scripts](#scripts)
 - [Testing](#testing)
 - [Deployment](#deployment)
+- [Deploy to Render](#deploy-to-render)
 - [Game parameters](#game-parameters)
 - [Trust assumptions](#trust-assumptions)
 - [Troubleshooting](#troubleshooting)
@@ -219,6 +220,31 @@ CI (`.github/workflows/ci.yml`) runs typecheck, tests, lint, the web build and c
 Endpoints are defined in `packages/shared/src/endpoints.ts`: Solana devnet, the MagicBlock Ephemeral Rollup `https://devnet-us.magicblock.app` (validator 2.0, required by SDK 0.20.x) and the Magic Router.
 
 Before any mainnet use: move the upgrade authority to a multisig, set a bond that covers the largest round, and have the program audited by someone outside this project.
+
+## Deploy to Render
+
+`render.yaml` is a Render Blueprint for the two public pieces: the web app and the case service. The operator console and the admin key are not deployed; they stay on your machine.
+
+1. Push the repo to GitHub. In Render choose **New > Blueprint**, pick the repo and apply it. It creates `lineup-api` (with a 1 GB disk at `/data`) and `lineup-web`. Both use the Starter plan, because a disk needs a paid instance and the case service must stay on so its indexer keeps following the chain.
+2. Fill in the secrets Render asks for:
+
+   | Service | Secret | Value |
+   |---|---|---|
+   | `lineup-api` | `CASE_VAULT_KEY` | The same key you use locally (`keys/vault.key`) |
+   | `lineup-api` | `FAUCET_KEYPAIR_JSON` | The faucet key as a JSON array: `cat keys/faucet.json` |
+   | `lineup-api` | `BASE_RPC_URL` | A private devnet RPC URL (leave blank to use the public one) |
+   | `lineup-web` | `NEXT_PUBLIC_BASE_RPC` | A devnet RPC URL. It ends up in public browser code, so use a devnet-only key |
+   | `lineup-web` | `NEXT_PUBLIC_SCAN_RPC` | `https://api.devnet.solana.com` |
+
+3. If Render gives the services different addresses than `lineup-api.onrender.com` and `lineup-web.onrender.com`, update `ALLOW_ORIGIN` and `PUBLIC_BASE_URL` on the API and the two `NEXT_PUBLIC_*_URL` values on the web service, then redeploy the web service (those values are baked in at build time).
+4. Copy the sealed-case vault onto the disk. In the API service's **Shell** tab, run the command printed by `base64 < vault/lineup-010.vault.json`, wrapped like this:
+   ```bash
+   mkdir -p /data/vault && echo '<paste the base64 output>' | base64 -d > /data/vault/lineup-010.vault.json
+   ```
+   Do this for each file in `vault/`. The files are encrypted, but they are useless without `CASE_VAULT_KEY`, so keep both private.
+5. Check `https://lineup-api.onrender.com/health` returns `{"ok":true}`, then open the web app.
+
+Anyone who can read the service's environment on Render can read `CASE_VAULT_KEY` and so every sealed answer, including future ones. That is acceptable for devnet play, but a mainnet deployment needs a different design (see [Trust assumptions](#trust-assumptions)).
 
 ## Game parameters
 

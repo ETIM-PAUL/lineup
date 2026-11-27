@@ -1,0 +1,24 @@
+# The web app. NEXT_PUBLIC_* values are baked into the browser bundle at build time, so they are build arguments.
+FROM node:22-slim
+RUN corepack enable
+WORKDIR /app
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json ./
+COPY packages ./packages
+COPY apps/web ./apps/web
+RUN pnpm install --frozen-lockfile --filter "@lineup/web..."
+
+ARG NEXT_PUBLIC_BASE_RPC
+ARG NEXT_PUBLIC_SCAN_RPC
+ARG NEXT_PUBLIC_FAUCET_URL
+ARG NEXT_PUBLIC_CASE_SERVICE_URL
+# Only set the ones that were given: an empty string would override the app's defaults.
+RUN for v in NEXT_PUBLIC_BASE_RPC NEXT_PUBLIC_SCAN_RPC NEXT_PUBLIC_FAUCET_URL NEXT_PUBLIC_CASE_SERVICE_URL; do \
+      val=$(printenv "$v" || true); \
+      if [ -n "$val" ]; then echo "$v=$val" >> apps/web/.env.production; fi; \
+    done; \
+    pnpm --filter @lineup/web build
+
+ENV PORT=3000
+EXPOSE 3000
+CMD ["pnpm", "--filter", "@lineup/web", "start"]

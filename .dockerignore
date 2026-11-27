@@ -1,0 +1,21 @@
+# Never send secrets, local state or build output to a builder.
+.git
+.env
+.env.*
+!.env.example
+keys/
+vault/
+data/
+docs/
+*.pdf
+target/
+.anchor/
+test-ledger/
+node_modules/
+**/node_modules/
+.next/
+**/.next/
+dist/
+coverage/
+.DS_Store
+assets/
