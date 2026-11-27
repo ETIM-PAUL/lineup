@@ -45,6 +45,8 @@ export interface SolanaChainOptions {
   er: Connection;
   keeper: Keypair;
   roundId: bigint;
+  /** Where the one `getProgramAccounts` scan (after the reveal) is sent. Defaults to `base`. Many free RPC plans refuse that call. */
+  scan?: Connection;
 }
 
 export class SolanaChain implements Chain {
@@ -102,14 +104,18 @@ export class SolanaChain implements Chain {
       }
     }
 
+    // Only a revealed round still has Positions to bring back, so the scan (which free RPC plans often refuse) runs only then.
     // Receipts stay on Solana, so they list every player; a Position is on the rollup while the delegation program owns it.
-    const receipts = await base.getProgramAccounts(this.programId, {
-      filters: [{ memcmp: { offset: 8, bytes: this.round.toBase58() } }, { dataSize: 82 }],
-    });
-    const owners = receipts.map((r) => new PublicKey(r.account.data.subarray(40, 72)));
-    const positions = owners.map((o) => this.P.position(this.round, o)[0]);
-    const infos = positions.length ? await base.getMultipleAccountsInfo(positions) : [];
-    const positionsOnRollup = positions.filter((_, i) => infos[i]?.owner.equals(DELEGATION)).map((p) => p.toBase58());
+    let positionsOnRollup: string[] = [];
+    if (status === 'revealed') {
+      const receipts = await (this.o.scan ?? base).getProgramAccounts(this.programId, {
+        filters: [{ memcmp: { offset: 8, bytes: this.round.toBase58() } }, { dataSize: 82 }],
+      });
+      const owners = receipts.map((r) => new PublicKey(r.account.data.subarray(40, 72)));
+      const positions = owners.map((o) => this.P.position(this.round, o)[0]);
+      const infos = positions.length ? await base.getMultipleAccountsInfo(positions) : [];
+      positionsOnRollup = positions.filter((_, i) => infos[i]?.owner.equals(DELEGATION)).map((p) => p.toBase58());
+    }
 
     return {
       round: { status, startTs: Number(round.startTs), endTs: Number(round.endTs) },
@@ -225,17 +231,34 @@ export class SolanaChain implements Chain {
     };
   }
 
+  /** The public devnet RPC drops transactions under load, so rebroadcast until it lands, and retry with a fresh blockhash if it expires. */
   private async sendBase(ixs: Ix[]): Promise<string> {
     const { base, keeper } = this.o;
-    const tx = new Transaction().add(...ixs);
-    tx.feePayer = keeper.publicKey;
-    const { blockhash, lastValidBlockHeight } = await base.getLatestBlockhash('confirmed');
-    tx.recentBlockhash = blockhash;
-    tx.sign(keeper as Signer);
-    const sig = await base.sendRawTransaction(tx.serialize(), { preflightCommitment: 'confirmed' });
-    const r = await base.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, 'confirmed');
-    if (r.value.err) throw new Error(`base tx ${sig} failed: ${JSON.stringify(r.value.err)}`);
-    return sig;
+    let lastErr: unknown;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const tx = new Transaction().add(...ixs);
+      tx.feePayer = keeper.publicKey;
+      const { blockhash, lastValidBlockHeight } = await base.getLatestBlockhash('confirmed');
+      tx.recentBlockhash = blockhash;
+      tx.sign(keeper as Signer);
+      const raw = tx.serialize();
+      const sig = await base.sendRawTransaction(raw, { preflightCommitment: 'confirmed', maxRetries: 0 });
+      const resend = setInterval(() => void base.sendRawTransaction(raw, { skipPreflight: true, maxRetries: 0 }).catch(() => {}), 2000);
+      try {
+        const r = await base.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, 'confirmed');
+        if (r.value.err) throw new Error(`base tx ${sig} failed: ${JSON.stringify(r.value.err)}`);
+        return sig;
+      } catch (e) {
+        if (!/expired|block height exceeded/i.test((e as Error).message)) throw e;
+        lastErr = e;
+      } finally {
+        clearInterval(resend);
+      }
+      // Expired: make sure it did not land at the last moment before signing a new one.
+      const st = await base.getSignatureStatus(sig, { searchTransactionHistory: true });
+      if (st.value && !st.value.err && st.value.confirmationStatus) return sig;
+    }
+    throw lastErr;
   }
 
   private async sendEr(ixs: Ix[]): Promise<string> {

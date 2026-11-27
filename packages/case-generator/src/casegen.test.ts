@@ -154,7 +154,15 @@ describe('cross-check of the prose against the rules', () => {
 });
 
 describe('the sealed pool', () => {
-  const solved = cases.find((c) => c.case_id === 'lineup-010')!;
+  // The shipped file may have been signed off by a reviewer, so start from a copy with no sign-off.
+  const solved: CaseFile = (() => {
+    const base = cases.find((c) => c.case_id === 'lineup-010')!;
+    const copy = clone(base);
+    copy.meta.reviewed_by = null;
+    copy.meta.reviewed_hash = null;
+    copy.meta.status = 'solved';
+    return copy;
+  })();
   it('needs a reviewer who is not the author', () => {
     expect(() => approve(solved, '')).toThrow(/reviewer name/);
     expect(() => approve(solved, solved.meta.author)).toThrow(/cannot be the author/);

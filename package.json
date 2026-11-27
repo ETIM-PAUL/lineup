@@ -3,6 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "description": "Lineup: a murder mystery where every suspect is a stock",
+  "license": "MIT",
   "engines": {
     "node": ">=22"
   },
@@ -12,6 +13,7 @@
     "lint": "pnpm -r --if-present lint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "cases": "pnpm --filter @lineup/case-generator cases",
     "cases:validate": "python3 -I packages/case-generator/validate_case.py packages/case-generator/cases/*.json && pnpm --filter @lineup/case-generator cases verify",
     "program:build": "anchor build",
     "operator": "pnpm --filter @lineup/backend operator",

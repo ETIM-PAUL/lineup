@@ -1,5 +1,6 @@
 import { BorshAccountsCoder, type Idl } from '@anchor-lang/core';
 import { Connection, PublicKey } from '@solana/web3.js';
+import { pdas } from '@lineup/shared/accounts';
 import type { ChainSource } from './tail';
 
 /** The indexer's Solana reader. Only the base layer is read: Joined, Claimed, CaseRevealed and the rest happen there. */
@@ -26,7 +27,7 @@ export class SolanaSource implements ChainSource {
   }
 
   async transaction(signature: string) {
-    const tx = await this.connection.getTransaction(signature, { maxSupportedTransactionVersion: 0, commitment: 'confirmed' });
+    const tx = await this.connection.getTransaction(signature, { maxSupportedTransactionVersion: 1, commitment: 'confirmed' });
     if (!tx || !tx.meta || tx.blockTime == null) return null;
     return { logs: tx.meta.logMessages ?? [], blockTime: tx.blockTime };
   }
@@ -53,23 +54,33 @@ export function classify(state: string, startTs: number, endTs: number, now: num
   return state === 'open' ? 'live' : 'upcoming';
 }
 
-/** Round accounts, newest first. A Round is 193 bytes, so one filtered read lists them all. */
+/**
+ * Round accounts, newest first. Round ids count up from 1 and each Round lives at a fixed address, so the newest
+ * `limit` are read by address. That avoids `getProgramAccounts`, which most free RPC plans refuse.
+ */
 export async function listRounds(connection: Connection, idl: Idl, now: number, limit = 20): Promise<RoundInfo[]> {
   const coder = new BorshAccountsCoder(idl);
-  const rows = await connection.getProgramAccounts(new PublicKey(idl.address), { filters: [{ dataSize: 193 }] });
-  return rows
-    .flatMap((r) => {
-      try {
-        const d = Object.fromEntries(Object.entries(coder.decode('Round', r.account.data) as Record<string, unknown>).map(([k, v]) => [camel(k), v])) as Record<string, any>;
-        const state = Object.keys(d.state)[0]!.toLowerCase();
-        const startTs = Number(d.startTs.toString());
-        const endTs = Number(d.endTs.toString());
-        const w = d.winner as number;
-        return [{ round: r.pubkey.toBase58(), roundId: Number(d.roundId.toString()), state, startTs, endTs, players: d.players as number, winner: w === 255 ? null : w, status: classify(state, startTs, endTs, now) }];
-      } catch {
-        return []; // an account of the right size that is not a Round
-      }
-    })
-    .sort((a, b) => b.roundId - a.roundId)
-    .slice(0, limit);
+  const programId = new PublicKey(idl.address);
+  const P = pdas(programId);
+  const cfg = await connection.getAccountInfo(P.config()[0]);
+  if (!cfg) return [];
+  const decodedCfg = Object.fromEntries(Object.entries(coder.decode('Config', cfg.data) as Record<string, unknown>).map(([k, v]) => [camel(k), v])) as Record<string, any>;
+  const next = Number(decodedCfg.nextRoundId.toString());
+  const ids = Array.from({ length: Math.max(0, Math.min(limit, next - 1)) }, (_, i) => next - 1 - i);
+  if (ids.length === 0) return [];
+  const keys = ids.map((id) => P.round(BigInt(id))[0]);
+  const infos = await connection.getMultipleAccountsInfo(keys);
+  return infos.flatMap((info, i) => {
+    if (!info) return [];
+    try {
+      const d = Object.fromEntries(Object.entries(coder.decode('Round', info.data) as Record<string, unknown>).map(([k, v]) => [camel(k), v])) as Record<string, any>;
+      const state = Object.keys(d.state)[0]!.toLowerCase();
+      const startTs = Number(d.startTs.toString());
+      const endTs = Number(d.endTs.toString());
+      const w = d.winner as number;
+      return [{ round: keys[i]!.toBase58(), roundId: Number(d.roundId.toString()), state, startTs, endTs, players: d.players as number, winner: w === 255 ? null : w, status: classify(state, startTs, endTs, now) }];
+    } catch {
+      return [];
+    }
+  });
 }

@@ -5,6 +5,8 @@ import idl from "./lineup.idl.json";
 /** Everything the live round needs to know about where it runs. Public values only. */
 export const CLUSTER = (process.env.NEXT_PUBLIC_CLUSTER ?? "devnet") as Cluster;
 export const BASE_RPC = process.env.NEXT_PUBLIC_BASE_RPC ?? endpoints[CLUSTER].base.http;
+/** Only for the "my case files" lookup, which needs `getProgramAccounts`. Many free RPC plans refuse that call, so it can use another endpoint. */
+export const SCAN_RPC = process.env.NEXT_PUBLIC_SCAN_RPC ?? endpoints[CLUSTER].base.http;
 export const ER_RPC = process.env.NEXT_PUBLIC_ER_RPC ?? endpoints[CLUSTER].er.http;
 export const ER_WS = process.env.NEXT_PUBLIC_ER_WS ?? endpoints[CLUSTER].er.ws;
 export const PROGRAM_ID = new PublicKey(idl.address);

@@ -92,14 +92,14 @@ export function LineupWall({
               </span>
               {plates ? (
                 <span className="flex h-[var(--plate)] flex-col items-center justify-center gap-0.5 px-1 text-center">
-                  <span className="flex items-center gap-1.5">
+                  <span className="flex max-w-full flex-col items-center gap-0.5 sm:flex-row sm:gap-1.5">
                     <span
-                      className={`flex h-6 w-6 items-center justify-center font-display text-lg font-extrabold leading-none text-wall ${tone.bg}`}
+                      className={`flex h-6 w-6 shrink-0 items-center justify-center font-display text-lg font-extrabold leading-none text-wall ${tone.bg}`}
                       aria-hidden="true"
                     >
                       {s.letter}
                     </span>
-                    <span className={`max-w-full truncate text-sm font-semibold ${on ? "text-bone" : "text-bone/85"}`}>{s.name.split(" ")[0]}</span>
+                    <span className={`min-w-0 max-w-full truncate text-sm font-semibold ${on ? "text-bone" : "text-bone/85"}`}>{s.name.split(" ")[0]}</span>
                   </span>
                   <span className="hidden max-w-full truncate text-xs text-dim sm:block">{s.role}</span>
                   <span className="num flex h-4 items-center gap-2 text-xs">

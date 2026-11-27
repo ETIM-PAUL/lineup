@@ -10,6 +10,8 @@ const bigShoulders = Big_Shoulders({
   variable: "--font-big-shoulders",
   subsets: ["latin"],
   weight: ["600", "700", "800"],
+  // Next has no size data for this family, so it cannot build a matching fallback and warns on every compile.
+  adjustFontFallback: false,
 });
 
 const libreFranklin = Libre_Franklin({

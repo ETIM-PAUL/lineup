@@ -1,10 +1,12 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Keypair, Connection } from '@solana/web3.js';
 import { endpoints, type Cluster } from '@lineup/shared';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+// Settings can live in the repo's .env (gitignored). A variable already set in the terminal wins over the file.
+if (existsSync(resolve(ROOT, '.env'))) process.loadEnvFile(resolve(ROOT, '.env'));
 
 export function loadKeypair(path: string): Keypair {
   const abs = resolve(ROOT, path);

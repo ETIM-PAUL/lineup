@@ -32,6 +32,8 @@ import { SolanaOperator } from './operator/solana';
 import { parseKey, Vault } from './cases/vault';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+// Settings can live in the repo's .env (gitignored). A variable already set in the terminal wins over the file.
+if (existsSync(join(ROOT, '.env'))) process.loadEnvFile(join(ROOT, '.env'));
 const CASES = join(ROOT, 'packages/case-generator/cases');
 const loadCases = () =>
   readdirSync(CASES).filter((f) => f.endsWith('.json')).sort().map((f) => JSON.parse(readFileSync(join(CASES, f), 'utf8')) as CaseFile);
@@ -67,7 +69,7 @@ async function main(cmd?: string) {
     const port = Number(process.env.OPERATOR_PORT ?? 8788);
     const cluster = process.env.CLUSTER ?? 'devnet';
     const er = new Connection(e.er.http, { commitment: 'confirmed', wsEndpoint: e.er.ws });
-    const service = new OperatorService({ chain: new SolanaOperator({ idl, base: connection, er, admin, cluster }), vault, cases: loadCases() });
+    const service = new OperatorService({ chain: new SolanaOperator({ idl, base: connection, er, admin, cluster, scan: new Connection(process.env.SCAN_RPC_URL ?? e.base.http, 'confirmed') }), vault, cases: loadCases() });
     const allowedOrigins = ['http://localhost:3000', 'http://127.0.0.1:3000', ...(process.env.OPERATOR_ORIGINS?.split(',').map((x) => x.trim()).filter(Boolean) ?? [])];
     createOperatorServer({ service, token, port, allowedOrigins }).listen(port, '127.0.0.1', () => {
       console.log(`operator console API on http://127.0.0.1:${port} (${cluster}), admin ${admin.publicKey.toBase58()}`);

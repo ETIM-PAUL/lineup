@@ -160,8 +160,8 @@
   },
   "meta": {
     "author": "claude (drafted)",
-    "status": "solved",
-    "reviewed_by": null,
-    "reviewed_hash": null
+    "status": "approved",
+    "reviewed_by": "Joe",
+    "reviewed_hash": "fe5be892811bcc70b59c58079a5a4b6007a1db2b05f5b48ac4e65373893768d3"
   }
 }

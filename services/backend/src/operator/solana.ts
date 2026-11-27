@@ -23,10 +23,10 @@ const wallet = (kp: Keypair) => ({ publicKey: kp.publicKey, signTransaction: asy
 export class SolanaOperator extends SolanaCaseAdmin implements OperatorChain {
   private readonly ap: Program<Idl>;
   private readonly pd;
-  private readonly op: { idl: Idl; base: Connection; er: Connection; admin: Keypair; cluster: string };
+  private readonly op: { idl: Idl; base: Connection; er: Connection; admin: Keypair; cluster: string; scan?: Connection };
 
   constructor(
-    o: { idl: Idl; base: Connection; er: Connection; admin: Keypair; cluster: string },
+    o: { idl: Idl; base: Connection; er: Connection; admin: Keypair; cluster: string; scan?: Connection },
   ) {
     super({ idl: o.idl, connection: o.base, admin: o.admin });
     this.ap = new Program(o.idl, new AnchorProvider(o.base, wallet(o.admin) as never, { commitment: 'confirmed' }));
@@ -44,16 +44,36 @@ export class SolanaOperator extends SolanaCaseAdmin implements OperatorChain {
     return m(...args).accountsPartial(accounts).instruction();
   }
 
+  /** The public devnet RPC drops transactions under load, so rebroadcast until it lands, and retry with a fresh blockhash if it expires. */
   private async send(ix: Ix) {
     const { base, admin } = this.op;
-    const tx = new Transaction().add(ix);
-    tx.feePayer = admin.publicKey;
-    const { blockhash, lastValidBlockHeight } = await base.getLatestBlockhash('confirmed');
-    tx.recentBlockhash = blockhash;
-    tx.sign(admin as Signer);
-    const sig = await base.sendRawTransaction(tx.serialize(), { preflightCommitment: 'confirmed' });
-    const r = await base.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, 'confirmed');
-    if (r.value.err) throw new Error(`transaction ${sig} failed: ${JSON.stringify(r.value.err)}`);
+    let lastErr: unknown;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const tx = new Transaction().add(ix);
+      tx.feePayer = admin.publicKey;
+      const { blockhash, lastValidBlockHeight } = await base.getLatestBlockhash('confirmed');
+      tx.recentBlockhash = blockhash;
+      tx.sign(admin as Signer);
+      const raw = tx.serialize();
+      const sig = await base.sendRawTransaction(raw, { preflightCommitment: 'confirmed', maxRetries: 0 });
+      let expired = false;
+      const resend = setInterval(() => void base.sendRawTransaction(raw, { skipPreflight: true, maxRetries: 0 }).catch(() => {}), 2000);
+      try {
+        const r = await base.confirmTransaction({ signature: sig, blockhash, lastValidBlockHeight }, 'confirmed');
+        if (r.value.err) throw new Error(`transaction ${sig} failed: ${JSON.stringify(r.value.err)}`);
+        return;
+      } catch (e) {
+        if (!/expired|block height exceeded/i.test((e as Error).message)) throw e;
+        expired = true;
+        lastErr = e;
+      } finally {
+        clearInterval(resend);
+      }
+      // Expired: make sure it did not land at the last moment before signing a new one.
+      const st = await base.getSignatureStatus(sig, { searchTransactionHistory: true });
+      if (expired && st.value && !st.value.err && st.value.confirmationStatus) return;
+    }
+    throw lastErr;
   }
 
   private async config() {
@@ -163,7 +183,7 @@ export class SolanaOperator extends SolanaCaseAdmin implements OperatorChain {
   }
 
   async runKeeper(o: Parameters<OperatorChain['runKeeper']>[0]): Promise<string> {
-    const chain = new SolanaChain({ idl: this.op.idl, base: this.op.base, er: this.op.er, keeper: this.op.admin, roundId: BigInt(o.roundId) });
+    const chain = new SolanaChain({ idl: this.op.idl, base: this.op.base, er: this.op.er, keeper: this.op.admin, roundId: BigInt(o.roundId), scan: this.op.scan });
     const report = await runKeeper({
       chain,
       secrets: o.secrets,

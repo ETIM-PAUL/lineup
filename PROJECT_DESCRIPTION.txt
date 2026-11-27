@@ -1,0 +1,72 @@
+LINEUP
+======
+
+WHAT IT DOES
+------------
+Lineup is a murder-mystery trading game on Solana devnet. Each round has a
+crime and four suspects, and each suspect is a tradable stock. Share prices
+come from an LMSR market and track the odds that the suspect did it.
+
+Clues drop every 30 seconds, with a 5-second trading pause after each one so
+nobody can act on it first. Players buy the suspects they believe are guilty
+and sell the rest. When the round ends, the culprit is revealed and each share
+of the guilty suspect pays $1. Players can then claim their payout and mint a
+Metaplex Core "case file" collectible that records their entry price and
+profit.
+
+Built for MagicBlock Solana Blitz v10 (Entertainment Finance).
+
+
+ROUND FLOW
+----------
+1. Seal    - The operator hashes the case (the culprit plus eight clues) and
+              stores the hashes on Solana. The plain text stays in an
+              encrypted vault.
+2. Draw    - A MagicBlock VRF draw picks the case for the round.
+3. Trade   - The market runs for 4 minutes on a MagicBlock Ephemeral Rollup.
+4. Reveal  - The operator publishes the culprit and its salt. The program
+              checks them against the sealed hash.
+5. Claim   - Players claim their payout and can mint a case file.
+
+If the operator never reveals, the round becomes a full refund after 10
+minutes, and the operator's bond is paid out to the players.
+
+
+HOW IT USES MAGICBLOCK
+----------------------
+- Ephemeral Rollups for trading: The Anchor program on Solana devnet holds the
+  money and the rules. When a round opens, the Market and Position accounts
+  are delegated to a MagicBlock Ephemeral Rollup. Trades run there for speed,
+  and the final state is committed back to Solana. The keeper then brings
+  positions back to the base layer.
+
+- VRF for case selection: A MagicBlock VRF draw picks which case from the pool
+  is played, so the operator cannot choose it.
+
+- Keeper automation: The backend keeper drives the MagicBlock-specific steps
+  on a schedule: VRF draw, open, delegate, release clues, close, reveal,
+  undelegate and return positions.
+
+Files that reference MagicBlock:
+- programs/lineup/Cargo.toml
+- services/backend/src/keeper/solana.ts
+- packages/shared/src/endpoints.ts
+- scripts/src/round.ts
+
+(Based on the README and a file search. The source files above were not read,
+so exact SDK calls and versions are unconfirmed.)
+
+
+ARCHITECTURE
+------------
+- programs/lineup    Anchor program: config, cases, rounds, trading,
+                     settlement, VRF draw, collectibles, operator bond.
+- apps/web           Next.js app: lobby, live round, reveal, case files,
+                     leaderboard, profile, operator console.
+- services/backend   Case vault, sealing, keeper, indexer, faucet, public case
+                     service and operator console API.
+- packages/shared    Game parameters, endpoints, LMSR maths, commit-reveal
+                     hashing, PDA helpers.
+- packages/case-generator  Case schema, solver, validator and case files.
+- scripts            Devnet setup, simulated round, refund test, faucet key
+                     and collection setup.

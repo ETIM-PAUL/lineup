@@ -14,7 +14,11 @@ import { createCaseServer, publicCard } from './server';
 import { Vault } from './vault';
 
 const CASES = resolve(__dirname, '../../../../packages/case-generator/cases');
-const raw = (id: string) => JSON.parse(readFileSync(join(CASES, `${id}.json`), 'utf8')) as CaseFile;
+// The shipped files may or may not have been signed off by a reviewer, so tests always start from an unapproved copy.
+const raw = (id: string) => {
+  const c = JSON.parse(readFileSync(join(CASES, `${id}.json`), 'utf8')) as CaseFile;
+  return { ...c, meta: { ...c.meta, status: 'solved' as const, reviewed_by: null, reviewed_hash: null } };
+};
 const approved = (id = 'lineup-010') => approve(raw(id), 'Reviewer R');
 const KEY = Buffer.alloc(32, 7);
 const freshVault = (key = KEY) => new Vault(mkdtempSync(join(tmpdir(), 'vault-')), key);

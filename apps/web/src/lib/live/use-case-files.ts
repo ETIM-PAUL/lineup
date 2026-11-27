@@ -2,10 +2,10 @@
 
 import { Connection, type PublicKey } from "@solana/web3.js";
 import { useEffect, useState } from "react";
-import { BASE_RPC, PROGRAM_ID } from "./config";
+import { PROGRAM_ID, SCAN_RPC } from "./config";
 import { parseCaseFile, type LiveCaseFile } from "./decode";
 
-const base = new Connection(BASE_RPC, "confirmed");
+const base = new Connection(SCAN_RPC, "confirmed");
 
 /** CaseFile layout: 8 byte discriminator, round (32), owner (32). The owner filter finds a player's files. */
 const OWNER_OFFSET = 8 + 32;

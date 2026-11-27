@@ -113,7 +113,8 @@ describe('sealing', () => {
     expect(chain.pool).toHaveLength(2);
   });
   it('skips a case that is not approved', async () => {
-    const draft = JSON.parse(readFileSync(join(CASES, 'lineup-010.json'), 'utf8')) as CaseFile; // not signed off by a reviewer
+    const c = JSON.parse(readFileSync(join(CASES, 'lineup-010.json'), 'utf8')) as CaseFile;
+    const draft: CaseFile = { ...c, meta: { ...c.meta, status: 'solved', reviewed_by: null, reviewed_hash: null } }; // not signed off by a reviewer
     expect(poolErrors(draft).length).toBeGreaterThan(0);
     const { service, chain } = setup([draft]);
     expect(() => service.seal()).toThrow(/pnpm cases approve/);
